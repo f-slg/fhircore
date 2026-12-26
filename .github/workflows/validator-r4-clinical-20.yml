@@ -1,0 +1,26 @@
+name: Official pinned R4 clinical diversity replay
+on:
+  push:
+    branches: [qa/official-validator-r4-clinical-20]
+    paths: ['.github/workflows/validator-r4-clinical-20.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: f-slg/fhirviews
+          ref: c67a755f20b5a90a57c071048d6730afb7a8d6b8
+          path: qa-views-source
+          persist-credentials: false
+          sparse-checkout: tests/testthat/ejemplos-r4.ndjson.gz
+          sparse-checkout-cone-mode: false
+      - name: Exact pinned library and 20 public normalized example fixtures, offline
+        run: python3 tools/validator_r4_clinical_20.py

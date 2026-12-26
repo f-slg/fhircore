@@ -36,7 +36,8 @@ jobs:
           out="$RUNNER_TEMP/fhircore_0.1.0-reference.pdf"
           txt="$RUNNER_TEMP/fhircore_0.1.0-reference.txt"
           test ! -e "$out"
-          R CMD Rd2pdf --no-preview --output="$out" .
+          # Standard R-supported Times/hyper configuration avoids unavailable optional Inconsolata font.
+          R_RD4PDF=times,hyper R CMD Rd2pdf --no-preview --output="$out" .
           test -s "$out"
           pdfinfo "$out"
           pages="$(pdfinfo "$out" | awk '/^Pages:/ {print $2}')"

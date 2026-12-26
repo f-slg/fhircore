@@ -46,7 +46,14 @@ public class OfflineR4Validator {
     System.out.println("ENGINE_PACKAGES " + loaded);
     if (!"4.0.1".equals(engine.getContext().getFHIRVersion()) || !loaded.equals(expected))
       throw new IllegalStateException("exact R4 versioned package set was not established");
-    String[] names = {"AllergyIntolerance","Appointment","CarePlan","CareTeam","Condition","Device","DiagnosticReport","DocumentReference","Encounter","Immunization","Location","MedicationAdministration","MedicationRequest","Observation","Organization","Patient","Practitioner","Procedure","ServiceRequest","Specimen","ControlPatient","ControlUnknownField"};
+    String[] names;
+    try (var stream = Files.list(fixtures)) {
+      names = stream.map(p -> p.getFileName().toString()).sorted().map(n -> {
+        if (!n.matches("[A-Z][A-Za-z0-9]{1,63}\\.json")) throw new IllegalArgumentException("unexpected fixture path");
+        return n.substring(0,n.length()-5);
+      }).toArray(String[]::new);
+    }
+    if (names.length != 148) throw new IllegalStateException("exact 146 fixtures and 2 controls required");
     for (String name : names) {
       OperationOutcome outcome;
       try (InputStream stream = Files.newInputStream(fixtures.resolve(name + ".json"))) {

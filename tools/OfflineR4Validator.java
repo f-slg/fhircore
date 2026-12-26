@@ -53,7 +53,7 @@ public class OfflineR4Validator {
         return n.substring(0,n.length()-5);
       }).toArray(String[]::new);
     }
-    if (names.length != 148) throw new IllegalStateException("exact 146 fixtures and 2 controls required");
+    if (names.length != 13) throw new IllegalStateException("exact 11 generated cases and two controls required");
     for (String name : names) {
       OperationOutcome outcome;
       try (InputStream stream = Files.newInputStream(fixtures.resolve(name + ".json"))) {

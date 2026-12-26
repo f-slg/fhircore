@@ -1,0 +1,54 @@
+name: Official validator exact strict R4 gap fixture replay
+on:
+  push:
+    branches: [qa/official-validator-r4-strict-gaps]
+    paths: ['.github/workflows/qa-r4-strict-gaps.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: f-slg/fhirviews
+          ref: 8c5f4805699398f66080965fe4de7cf87510d8de
+          path: qa-views-source
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Prefetch ordinary R dependencies
+        run: Rscript -e 'install.packages(c("cli","httr2","jsonlite","rlang","V8"))'
+      - name: Verify exact source and reconstruct selected cases offline
+        run: |
+          set -euo pipefail
+          [[ "$(git -C qa-views-source rev-parse HEAD)" == 8c5f4805699398f66080965fe4de7cf87510d8de ]]
+          [[ "$(git -C qa-views-source hash-object data-raw/qa-r4-coverage.R)" == a64c14674d4157c2d81d8f25a27defd7f02a827a ]]
+          [[ "$(git -C qa-views-source hash-object tests/testthat/ejemplos-r4.ndjson.gz)" == 543c036394ff891183367b024ff5f7301a64623b ]]
+          python3 -c 'from pathlib import Path; s=Path("qa-views-source/data-raw/qa-r4-coverage.R").read_text(); assert s[s.index("gap <- list("):s.index("verify_gap <- function")] in Path("tools/export_r4_strict_gaps.R").read_text()'
+          mkdir "$PWD/qa-gap-fixtures"
+          host="$(readlink /proc/self/ns/net)"
+          root="$PWD"
+          sudo unshare --net --fork -- bash -c '
+            set -euo pipefail
+            [[ "$(readlink /proc/self/ns/net)" != "$1" ]]
+            [[ "$(ip -o link show | awk -F"[: ]+" '\''{print $2}'\'')" == lo ]]
+            [[ -z "$(ip -o route show)" && -z "$(ip -6 -o route show)" ]]
+            echo "Verified isolated export namespace: loopback only, no routes"
+            shift
+            user="$1"; shift
+            exec runuser -u "$user" -- env -i PATH="$1" HOME="$2" R_LIBS_USER="$3" QA_GAP_EXPORT="$4/qa-gap-fixtures" ROOT="$4" TZ=UTC LANG=C.UTF-8 bash -c '\''
+              set -euo pipefail
+              R CMD INSTALL "$ROOT/qa-views-source"
+              cd "$ROOT/qa-views-source"
+              Rscript --vanilla "$ROOT/tools/export_r4_strict_gaps.R"
+            '\''
+          ' _ "$host" "$USER" "$PATH" "$HOME" "${R_LIBS_USER:-}" "$root"
+      - name: Official pinned no-egress R4 validation
+        run: python3 tools/validator_r4_strict_gaps.py

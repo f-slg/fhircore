@@ -3,6 +3,7 @@ from model_inventory import download_exact,load_pins
 pins,observed=load_pins()
 with tempfile.TemporaryDirectory(prefix="datatype-models-") as tmp:
  root=pathlib.Path(tmp)
+ cases=[]
  for version in ("4.0.1","5.0.0"):
     model=download_exact(version,root/version,pins,observed,False)
     (root/version/"package.tgz").unlink()
@@ -19,4 +20,6 @@ with tempfile.TemporaryDirectory(prefix="datatype-models-") as tmp:
         not isinstance(x.get("abstract"),bool) or x.get("snapshot",{}).get("element",[{}])[0].get("path")!=t)
       if invalid:
         print("METADATA VARIANT "+json.dumps({k:x.get(k) for k in ("id","type","url","fhirVersion","publisher","abstract","kind","derivation")}|{"file":path.name,"root":x.get("snapshot",{}).get("element",[{}])[0].get("path")}),flush=True)
+    cases.append((version,model))
+ for version,model in cases:
     subprocess.run(["Rscript","tools/datatype_model_audit.R",version,str(model)],check=True,timeout=120)

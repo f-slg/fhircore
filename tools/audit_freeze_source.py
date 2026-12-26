@@ -28,7 +28,13 @@ def audit(path,pkg,version,commit):
                     head=f.read(16)
                 if head.startswith((b"\x7fELF",b"MZ",b"\xca\xfe\xba\xbe",b"\xcf\xfa\xed\xfe",b"\xfe\xed\xfa\xcf")): raise ValueError("native binary magic "+m.name)
                 if head.startswith(b"\x1f\x8b"):
-                    if m.name not in {"fhirviews/inst/extdata/dengue_2025.ndjson.gz","fhirviews/tests/testthat/ejemplos-r4.ndjson.gz"}: raise ValueError("unapproved gzip "+m.name)
+                    if m.name not in {"fhirviews/inst/extdata/dengue_2025.ndjson.gz","fhirviews/tests/testthat/ejemplos-r4.ndjson.gz","fhirviews/build/vignette.rds"}: raise ValueError("unapproved gzip "+m.name)
+                    if m.name=="fhirviews/build/vignette.rds":
+                        # R CMD build generates this ordinary vignette metadata.
+                        with t.extractfile(m) as raw, gzip.GzipFile(fileobj=raw) as g:
+                            payload=g.read(256*1024+1)
+                        if len(payload)>256*1024 or not payload.startswith((b"X\n",b"A\n",b"B\n")):
+                            raise ValueError("invalid generated vignette metadata")
                     if m.name.endswith("dengue_2025.ndjson.gz"):
                         with t.extractfile(m) as raw, gzip.GzipFile(fileobj=raw) as g:
                             volume=0

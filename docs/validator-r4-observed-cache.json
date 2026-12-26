@@ -1,0 +1,78 @@
+{
+  "discovery_run": 51985678656,
+  "validator_version": "7.0.11",
+  "trust": "observed_registry_bytes_not_publisher_attestation",
+  "count": 5,
+  "packages": [
+    {
+      "bytes": 4531911,
+      "dependencies": [],
+      "expanded_bytes": 37636928,
+      "members": 4742,
+      "name": "hl7.fhir.r4.core",
+      "sha256": "b090bf929e1f665cf2c91583720849695bc38d2892a7c5037c56cb00817fb091",
+      "version": "4.0.1"
+    },
+    {
+      "bytes": 183877,
+      "dependencies": [
+        [
+          "hl7.fhir.r4.core",
+          "4.0.1"
+        ]
+      ],
+      "expanded_bytes": 1427845,
+      "members": 13,
+      "name": "hl7.fhir.xver-extensions",
+      "sha256": "f3bb9fa2083402e88a02b41f433655274e8a1cca563211c8f7ba6fd0badf537a",
+      "version": "0.1.0"
+    },
+    {
+      "bytes": 5661217,
+      "dependencies": [
+        [
+          "hl7.fhir.r4.core",
+          "4.0.1"
+        ]
+      ],
+      "expanded_bytes": 67516676,
+      "members": 4342,
+      "name": "hl7.terminology.r4",
+      "sha256": "79404c9cc95491fc0155627cd039c401a6eb4748175328131e91b709a41300e2",
+      "version": "6.2.0"
+    },
+    {
+      "bytes": 841888,
+      "dependencies": [
+        [
+          "hl7.fhir.r4.core",
+          "4.0.1"
+        ],
+        [
+          "hl7.terminology.r4",
+          "7.5.0"
+        ]
+      ],
+      "expanded_bytes": 11524913,
+      "members": 1647,
+      "name": "hl7.fhir.uv.extensions.r4",
+      "sha256": "6f8d9d176d3d84c7579892e3100fef8b51345e0f501bd6a85335a49ae4c761ac",
+      "version": "5.4.1"
+    },
+    {
+      "bytes": 4901156,
+      "dependencies": [
+        [
+          "hl7.fhir.r4.core",
+          "4.0.1"
+        ]
+      ],
+      "expanded_bytes": 64917735,
+      "members": 4235,
+      "name": "hl7.terminology.r4",
+      "sha256": "1da3004587602c3f5120061abc2309fef1f96668a477a9964354fa9af6fa6e60",
+      "version": "7.5.0"
+    }
+  ],
+  "total_compressed_bytes": 16120049
+}

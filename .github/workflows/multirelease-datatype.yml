@@ -1,0 +1,18 @@
+name: Multirelease datatype metadata
+on:
+  push:
+    branches: [qa/multirelease-datatype-introspection]
+    paths: ['.github/workflows/multirelease-datatype.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Observe exact pinned official archive shapes
+        run: python3 tools/multirelease_datatype_shapes.py

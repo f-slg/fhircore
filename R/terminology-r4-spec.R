@@ -29,7 +29,8 @@
       .core_r4spec_fail("unsupported_extension")
     v <- e[[field]]
     ok <- if (field=="valueInteger") is.numeric(v) && length(v)==1L &&
-      is.finite(v) && v%%1==0 else .core_term_string(v)
+      is.finite(v) && v%%1==0 else if (field=="valueString")
+        .core_scalar_string(v) && validUTF8(enc2utf8(v)) else .core_term_code(v)
     if (!ok) .core_r4spec_fail("unsupported_extension_value")
     e$url
   },character(1))
@@ -135,7 +136,7 @@
   projected<-as.character(jsonlite::toJSON(c(m$retain,list(compose=list(include=list(
     list(system=one$system,version=chosen,concept=concepts))))),auto_unbox=TRUE,digits=NA))
   ledger<-rbind(m$ledger,
-    .core_r4spec_ledger("immutable","omitted_from_projection","exact_true_immovable_source_verified"),
+    .core_r4spec_ledger("immutable","omitted_from_projection","source_immutable_true_verified"),
     .core_r4spec_ledger("compose.include[0].version",
       if(is.null(one$version)) "explicit_package_context_binding" else "preserved",
       "caller_approved_exact_local_codesystem_business_version"),

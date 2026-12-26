@@ -132,3 +132,28 @@ test_that("bundled official discovery catalogs retain exact observed classes", {
   expect_equal(sum(x$category == "row_resource"),143L)
   expect_error(core_observed_model_catalog("R6"), "unknown_or_unpinned")
 })
+
+test_that("single UTF-8 BOM is a parser view only; original wire bytes stay pinned", {
+  d <- .model_fixture("1.0.2",c("Patient"))
+  on.exit(unlink(d,recursive = TRUE))
+  file <- file.path(d,"StructureDefinition-Patient.json")
+  original <- readBin(file,"raw",n=file.info(file)$size)
+  original_manifest <- core_model_manifest(d)$fingerprint
+  bom <- as.raw(c(239L,187L,191L))
+  writeBin(c(bom,original),file)
+  with_bom <- core_model_manifest(d)
+  expect_false(identical(with_bom$fingerprint,original_manifest))
+  expect_error(core_import_models(d,"1.0.2",original_manifest,FALSE),
+               "manifest_mismatch")
+  expect_warning(imported <- core_import_models(d,"1.0.2",with_bom$fingerprint,FALSE), NA)
+  expect_identical(imported$catalog$resource_type,"Patient")
+  expect_identical(imported$catalog$fingerprint,core_wire_fingerprint(c(bom,original)))
+  handle <- core_model_open(d,"1.0.2",with_bom$fingerprint,require_r4_count=FALSE)
+  expect_warning(core_model_elements(handle,"Patient"),NA)
+  for (bad in list(c(bom,bom,original),c(as.raw(c(255L,254L)),original),
+                   c(original,as.raw(0L)),c(original,as.raw(255L)))) {
+    writeBin(bad,file)
+    expect_error(core_import_models(d,"1.0.2",core_model_manifest(d)$fingerprint,FALSE),
+                 "invalid_model_encoding")
+  }
+})

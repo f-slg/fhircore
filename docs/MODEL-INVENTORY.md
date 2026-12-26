@@ -181,3 +181,12 @@ gates only its original partial R4 primitive operations. In particular
 R5/R6 local model access does not make their resource identity/Reference
 primitive gates available, and no construction or clinical validation
 capability is provided by fhircore.
+
+### Historical UTF-8 BOM handling
+
+Pinned DSTU2/STU3 files can contain a single leading UTF-8 BOM. Raw file
+fingerprints and manifest SHA-256 remain calculated on the unchanged
+bytes; the JSON parser view drops only one leading UTF-8 BOM after digest
+verification. Repeated BOM, embedded NUL and non-UTF-8 byte sequences
+fail closed before parsing. This avoids parser warnings without global
+warning suppression or alteration of official archive fingerprints.

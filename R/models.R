@@ -61,7 +61,22 @@ core_model_manifest <- function(directory) {
 }
 
 .core_model_json <- function(bytes) {
-  x <- tryCatch(jsonlite::parse_json(rawToChar(bytes), simplifyVector = FALSE),
+  # Wire fingerprints have already been calculated over the unchanged bytes.
+  # Historical HL7 JSON files may begin with exactly one UTF-8 BOM. Strip
+  # it from the parser view only; a second BOM or another encoding fails.
+  bom <- as.raw(c(239L, 187L, 191L))
+  has_bom <- function(x) length(x) >= 3L && identical(x[1:3], bom)
+  if (!is.raw(bytes)) .core_stop("fhircore_invalid_model_json")
+  view <- bytes
+  if (has_bom(view)) view <- view[-seq_len(3L)]
+  if (has_bom(view) || !length(view) || any(view == as.raw(0L))) {
+    .core_stop("fhircore_invalid_model_encoding")
+  }
+  text <- tryCatch(rawToChar(view),
+                   error = function(e) .core_stop("fhircore_invalid_model_encoding"))
+  if (!validUTF8(text)) .core_stop("fhircore_invalid_model_encoding")
+  Encoding(text) <- "UTF-8"
+  x <- tryCatch(jsonlite::parse_json(text, simplifyVector = FALSE),
                 error = function(e) .core_stop("fhircore_invalid_model_json"))
   if (!is.list(x) || is.null(names(x)) || anyNA(names(x)) ||
       anyDuplicated(names(x))) .core_stop("fhircore_invalid_model_json")

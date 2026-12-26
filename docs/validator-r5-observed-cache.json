@@ -1,0 +1,87 @@
+{
+  "count": 6,
+  "packages": [
+    {
+      "bytes": 17057450,
+      "dependencies": [],
+      "expanded_bytes": 86860289,
+      "members": 3835,
+      "name": "hl7.fhir.r5.core",
+      "sha256": "74b27cd1bfce9e80eaceac431edf230b0945a443564fbf5512f82e5fa50a80d4",
+      "version": "5.0.0"
+    },
+    {
+      "bytes": 183877,
+      "dependencies": [
+        [
+          "hl7.fhir.r4.core",
+          "4.0.1"
+        ]
+      ],
+      "expanded_bytes": 1427845,
+      "members": 13,
+      "name": "hl7.fhir.xver-extensions",
+      "sha256": "f3bb9fa2083402e88a02b41f433655274e8a1cca563211c8f7ba6fd0badf537a",
+      "version": "0.1.0"
+    },
+    {
+      "bytes": 5660184,
+      "dependencies": [
+        [
+          "hl7.fhir.r5.core",
+          "5.0.0"
+        ]
+      ],
+      "expanded_bytes": 67674032,
+      "members": 4342,
+      "name": "hl7.terminology.r5",
+      "sha256": "4b492a0721d96f8c848142b581b1c87b58d427c358ec4b04be059d1b13d0d894",
+      "version": "6.2.0"
+    },
+    {
+      "bytes": 1340879,
+      "dependencies": [
+        [
+          "hl7.fhir.r5.core",
+          "5.0.0"
+        ],
+        [
+          "hl7.terminology.r5",
+          "7.5.0"
+        ]
+      ],
+      "expanded_bytes": 20654215,
+      "members": 1620,
+      "name": "hl7.fhir.uv.extensions.r5",
+      "sha256": "dcd32b9d791491718d772ebe808c20c59417bb7ba03fc4362c79de7656ffd86f",
+      "version": "5.4.1"
+    },
+    {
+      "bytes": 4531911,
+      "dependencies": [],
+      "expanded_bytes": 37636928,
+      "members": 4742,
+      "name": "hl7.fhir.r4.core",
+      "sha256": "b090bf929e1f665cf2c91583720849695bc38d2892a7c5037c56cb00817fb091",
+      "version": "4.0.1"
+    },
+    {
+      "bytes": 4911910,
+      "dependencies": [
+        [
+          "hl7.fhir.r5.core",
+          "5.0.0"
+        ]
+      ],
+      "expanded_bytes": 65155114,
+      "members": 4235,
+      "name": "hl7.terminology.r5",
+      "sha256": "cabae9ff7828c05173369bd2244ab6eabafe19d65b02c140a76638c1f3a56bf9",
+      "version": "7.5.0"
+    }
+  ],
+  "total_compressed_bytes": 33686211,
+  "discovery_run": 52024437770,
+  "validator_version": "7.0.11",
+  "trust": "observed_registry_bytes_not_publisher_attestation"
+}

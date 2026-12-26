@@ -1,0 +1,16 @@
+name: Official offline R5 validation of synthetic closed cohort
+on:
+  push:
+    branches: [qa/official-validator-r5-cohort]
+    paths: ['.github/workflows/qa-r5-validator-cohort.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 tools/validator_r5_cohort.py

@@ -69,16 +69,18 @@
 .core_r4spec_ledger <- function(path,action,reason) {
   data.frame(path=path,action=action,reason=reason,stringsAsFactors=FALSE)
 }
-.core_r4spec_codesystem <- function(x,bytes,expected_id) {
+.core_r4spec_codesystem <- function(x,bytes,expected_id,
+    expected_system=paste0("http://hl7.org/fhir/",expected_id),
+    expected_valueset=paste0("http://hl7.org/fhir/ValueSet/",expected_id)) {
   # No hierarchy, supplements, properties, filters or case semantics are
   # flattened away. Explicit list of accepted fields rejects them.
   m <- .core_r4spec_meta(x,c("caseSensitive","content","concept","count","valueSet"),
     c("resourceType","url","version","status","id","caseSensitive","content","concept","valueSet"))
   if (!identical(x$resourceType,"CodeSystem") || !identical(x$id,expected_id) ||
-      !identical(x$url,paste0("http://hl7.org/fhir/",expected_id)) ||
+      !identical(x$url,expected_system) ||
       !identical(x$version,"4.0.1") || !identical(x$caseSensitive,TRUE) ||
       !identical(x$content,"complete") ||
-      !identical(x$valueSet,paste0("http://hl7.org/fhir/ValueSet/",expected_id)))
+      !identical(x$valueSet,expected_valueset))
     .core_r4spec_fail("unsupported_codesystem_identity_or_scope")
   concepts <- .core_term_array(x$concept,TRUE)
   ledger <- rbind(m$ledger,.core_r4spec_ledger("valueSet","omitted_from_projection",

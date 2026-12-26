@@ -1,0 +1,48 @@
+name: Development version terminology candidate
+on:
+  push:
+    branches: [dev/terminology-candidate-0.1.0.9000]
+    paths: ['.github/workflows/qa-terminology-dev-version.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+      - name: Installed synthetic terminology tests and source check in verified no-egress namespace
+        run: |
+          mkdir -p "$RUNNER_TEMP/terminology-home"
+          cat > "$RUNNER_TEMP/terminology-offline.sh" <<'SH'
+          set -euo pipefail
+          old_ns="$1"; shift
+          [[ "$(readlink /proc/self/ns/net)" != "$old_ns" ]]
+          [[ "$(ip -o link show | awk -F '[: ]+' '{print $2}')" == lo ]]
+          [[ -z "$(ip -o route show)" ]]
+          [[ -z "$(ip -6 -o route show)" ]]
+          echo 'Verified distinct netns, only loopback, no IPv4/IPv6 routes'
+          user="$1"; shift
+          home="$1"; shift
+          lib="$1"; shift
+          bin="$1"; shift
+          exec runuser -u "$user" -- env -i HOME="$home" PATH="$bin:/usr/bin:/bin" R_LIBS_USER="$lib" LANG=C.UTF-8 TZ=UTC NOT_CRAN=true FHIRCORE_STRESS_N=1000 _R_CHECK_CRAN_INCOMING_REMOTE_=false _R_CHECK_CRAN_INCOMING_=false _R_CHECK_SYSTEM_CLOCK_=false bash -c '
+            set -euo pipefail
+            R CMD INSTALL .
+            Rscript -e "library(fhircore); stopifnot(as.character(packageVersion(\"fhircore\"))==\"0.1.0.9000\", core_identity(list(resourceType=\"Patient\",id=\"synthetic-one\"))\$local_key==\"Patient/synthetic-one\", sum(!core_observed_model_catalog(\"4.0.1\")\$abstract)==146L, nrow(core_model_releases())==7L); cat(\"DEV_VERSION_AND_IDENTITY_MODEL_SMOKE_PASS\\n\")"
+            Rscript -e "library(fhircore); testthat::test_file(\"tests/testthat/test-terminology.R\",stop_on_failure=TRUE,reporter=\"summary\")"
+            Rscript -e "rcmdcheck::rcmdcheck(args=c(\"--as-cran\",\"--no-manual\"),error_on=\"warning\")"
+          '
+          SH
+          sudo unshare --net --fork -- bash "$RUNNER_TEMP/terminology-offline.sh" "$(readlink /proc/self/ns/net)" "$(id -un)" "$RUNNER_TEMP/terminology-home" "$R_LIBS_USER" "$(dirname "$(command -v Rscript)")"

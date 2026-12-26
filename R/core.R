@@ -72,6 +72,7 @@ core_require_version <- function(version = "4.0.1", capability = "identity") {
 core_identity <- function(resource, version = "4.0.1") {
   core_require_version(version, "identity")
   if (!is.list(resource) || is.null(names(resource)) ||
+      anyNA(names(resource)) || any(!nzchar(names(resource))) ||
       anyDuplicated(names(resource)) ||
       !.core_resource_type(resource[["resourceType"]]) ||
       !.core_id(resource[["id"]])) {
@@ -95,7 +96,8 @@ core_identity <- function(resource, version = "4.0.1") {
 core_reference <- function(reference, version = "4.0.1") {
   core_require_version(version, "reference")
   if (is.list(reference)) {
-    if (is.null(names(reference)) || anyDuplicated(names(reference))) {
+    if (is.null(names(reference)) || anyNA(names(reference)) ||
+        any(!nzchar(names(reference))) || anyDuplicated(names(reference))) {
       .core_stop("fhircore_invalid_reference")
     }
     if (!("reference" %in% names(reference))) {
@@ -113,7 +115,8 @@ core_reference <- function(reference, version = "4.0.1") {
     reference <- reference[["reference"]]
   }
   if (!.core_scalar_string(reference) ||
-      grepl("[[:space:][:cntrl:]]", reference)) {
+      grepl("[[:space:][:cntrl:]]", reference) ||
+      grepl("\\", reference, fixed = TRUE)) {
     .core_stop("fhircore_invalid_reference")
   }
   if (identical(reference, "#")) {

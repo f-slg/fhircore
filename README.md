@@ -107,3 +107,14 @@ not undergone independent clinical or conformance validation.
 See [the roadmap](ROADMAP.md) for pinned model artifacts, differential tests
 and optional Rust ER7 parsing. No native or server write functionality
 is implemented here.
+
+### Institutional QA work in development
+
+`core_standard_registry()` declares selected exact source editions and
+artifacts, including HL7 v2 ER7, CDA R2.0 and specific V3 NE2008 interactions.
+`core_transform_contract()` creates a metadata-only contract; it does not
+convert data and never returns executable = TRUE. `core_identity_index()`
+flags duplicate scoped local keys without resolving or merging patients;
+`core_reference_type()` checks relative lexical types but cannot resolve
+absolute, contained or logical references. See [institutional QA](docs/INSTITUTIONAL-QA.md)
+for deterministic 1k/10k/100k workloads and outstanding evidence.

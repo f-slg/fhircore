@@ -55,3 +55,14 @@ transformación sea correcta ni completa.
 Consulta la [decisión de arquitectura](docs/adr/0001-shared-core.md) para
 la adopción futura del núcleo Rust/ER7 compartido. La suite inicial está
 deliberadamente limitada; el estado de las pruebas se debe comprobar en CI.
+
+### Verificación institucional en desarrollo
+
+El registro distingue versiones y artefactos exactos de HL7 v2, CDA R2.0,
+interacciones V3 NE2008 y FHIR. Los contratos de transformación son solo
+metadatos; no ejecutan conversiones. El índice de identidad detecta claves
+repetidas dentro de un ámbito sin fusionar personas, y la verificación de
+tipo de referencia es léxica, no resolución. Pruebas sintéticas reproducibles
+de 1.000, 10.000 y 100.000 (manual, acotada); no contienen datos reales ni
+acreditan validación clínica o conformidad institucional. Consulte
+[el plan de verificación](docs/INSTITUTIONAL-QA.md).

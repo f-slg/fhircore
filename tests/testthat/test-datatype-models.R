@@ -68,5 +68,48 @@ test_that("base datatype metadata shares model pin and bounded reader",{
  old <- .datatype_fixture("3.0.2")
  on.exit(unlink(old,recursive=TRUE),add=TRUE)
  old_h <- core_model_open(old,"3.0.2",core_model_manifest(old)$fingerprint)
- expect_error(core_model_datatypes(old_h),"datatype_introspection_unavailable")
+ expect_equal(nrow(core_model_datatypes(old_h)),0L)
+ expect_error(core_model_datatype_elements(old_h,"Identifier"),"unknown_base_datatype")
+})
+
+test_that("DSTU2 source kind and historical primitive classification are explicit",{
+ d <- .datatype_fixture("1.0.2")
+ on.exit(unlink(d,recursive=TRUE))
+ make <- function(name,constrained=NULL,root=name,abstract=FALSE) {
+   x <- list(resourceType="StructureDefinition",id=name,
+    url=paste0("http://hl7.org/fhir/StructureDefinition/",name),
+    publisher="HL7 FHIR Standard",fhirVersion="1.0.2",kind="datatype",
+    abstract=abstract,base="http://hl7.org/fhir/StructureDefinition/Element",
+    snapshot=list(element=list(list(path=root,min=0L,max="*"),
+      list(path=paste0(root,".value"),min=0L,max="1",
+        type=list(list(extension=list(list(url="http://synthetic.invalid/meta"))))))))
+   if (!is.null(constrained)) x$constrainedType <- constrained
+   jsonlite::write_json(x,file.path(d,paste0("StructureDefinition-",name,".json")),auto_unbox=TRUE)
+ }
+ make("Identifier");make("string");make("code","string","string");make("Age","Quantity","Quantity")
+ pin <- core_model_manifest(d)$fingerprint
+ h <- core_model_open(d,"1.0.2",pin,max_cached=2L)
+ cat <- core_model_datatypes(h)
+ expect_setequal(cat$datatype,c("Identifier","string"))
+ expect_true(all(cat$source_kind=="datatype"))
+ x <- core_model_datatype_elements(h,"string")
+ expect_identical(x$kind,"primitive-type")
+ expect_identical(x$source_kind,"datatype")
+ expect_identical(x$classification,"legacy_explicit_base_name_registry")
+ expect_true(is.na(x$elements$type_codes[[2]][1]))
+ expect_false(is.null(x$elements$type_details[[2]][[1]]$extension))
+ expect_error(core_model_datatype_elements(h,"code"),"unknown_base_datatype")
+ expect_error(core_model_datatype_elements(h,"Age"),"unknown_base_datatype")
+ make("InventedDatatype")
+ expect_error(core_model_open(d,"1.0.2",core_model_manifest(d)$fingerprint),
+             "unidentified_legacy_base_datatype")
+})
+test_that("datatype availability is distinct from clinical validation",{
+ x <- core_model_capabilities()
+ d <- x[x$capability=="base_datatype_introspection",]
+ expect_false(d$available[d$version=="0.0.82"])
+ expect_true(all(d$available[d$version!="0.0.82"]))
+ expect_match(d$status[d$version=="1.0.2"],"historical")
+ expect_match(d$status[d$version=="6.0.0-snapshot1"],"experimental")
+ expect_false(any(x$available[x$capability=="clinical_profile_validation"]))
 })

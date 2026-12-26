@@ -8,7 +8,7 @@ MAX_EXPANSION=1024**3
 MAX_MEMBER=64*1024**2
 MAX_PACKAGES=12
 
-ALLOWED_HOSTS={"packages2.fhir.org","packages.fhir.org","npm.fhir.org","packages.simplifier.net"}
+ALLOWED_HOSTS={"packages-cdn.fhir.org","packages2.fhir.org","packages.fhir.org","npm.fhir.org","packages.simplifier.net"}
 class OfficialRedirect(urllib.request.HTTPRedirectHandler):
     max_redirections=4
     def redirect_request(self,req,fp,code,msg,hdrs,newurl):

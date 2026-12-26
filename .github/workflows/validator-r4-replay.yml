@@ -1,0 +1,19 @@
+name: Official validator R4 replay
+on:
+  push:
+    branches: [qa/official-validator-r4-replay]
+    paths:
+      - '.github/workflows/validator-r4-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Replay pinned cache and synthetic cases without network during validation
+        run: python3 tools/validator_r4_replay.py

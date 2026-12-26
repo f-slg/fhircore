@@ -1,0 +1,16 @@
+name: Discover bounded R5 validator graph
+on:
+  push:
+    branches: [qa/official-validator-r5-cohort]
+    paths: ['.github/workflows/qa-r5-validator-discovery.yml']
+permissions:
+  contents: read
+jobs:
+  discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 tools/validator_r5_discovery.py

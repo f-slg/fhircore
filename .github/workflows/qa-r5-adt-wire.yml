@@ -1,0 +1,16 @@
+name: Exact fhirbuild ADT R5 wire validation
+on:
+  push:
+    branches: [qa/official-validator-r5-adt-wire]
+    paths: ['.github/workflows/qa-r5-adt-wire.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 tools/validator_r5_adt_wire.py

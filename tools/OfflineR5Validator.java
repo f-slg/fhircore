@@ -53,7 +53,7 @@ public class OfflineR5Validator {
         return n.substring(0,n.length()-5);
       }).toArray(String[]::new);
     }
-    if (names.length != 12) throw new IllegalStateException("exact 8 standalone, 1 closed and 3 controls required");
+    if (names.length != 2) throw new IllegalStateException("exact source graph and dangling control required");
     for (String name : names) {
       OperationOutcome outcome;
       try (InputStream stream = Files.newInputStream(fixtures.resolve(name + ".json"))) {

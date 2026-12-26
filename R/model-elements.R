@@ -132,7 +132,7 @@ core_model_datatypes <- function(handle) {
   if (!inherits(handle,"fhircore_model_handle") || !is.environment(handle)) {
     .core_stop("fhircore_invalid_element_request")
   }
-  if (!(handle$version %in% c("4.0.1","5.0.0"))) {
+  if (!(handle$version %in% c("1.0.2","3.0.2","4.0.1","4.3.0","5.0.0","6.0.0-snapshot1"))) {
     .core_stop("fhircore_datatype_introspection_unavailable_for_version")
   }
   handle$datatypes
@@ -167,6 +167,8 @@ core_model_datatype_elements <- function(handle,datatype,allow_abstract=FALSE) {
   if (is_datatype) {
     result$datatype <- name
     result$kind <- entry$kind
+    result$source_kind <- entry$source_kind
+    result$classification <- entry$classification
   } else {
     result$resource_type <- name
   }

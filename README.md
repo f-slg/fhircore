@@ -14,7 +14,13 @@
 
 ## Integrated proposed 0.1.0 candidate (no release)
 
-The isolated [integrated candidate branch](https://github.com/f-slg/fhircore/tree/qa/integrated-core-release) combines the exact first-release metadata/preflight revision [a93e042](https://github.com/f-slg/fhircore/tree/a93e04227ff6086804ff158f37e9ba713858b098) and independently verified all-six datatype API revision [970ca940](https://github.com/f-slg/fhircore/tree/970ca940f6e3b1ba58de8722de98bbb8967b83da); their common ancestor is 05c2a73. This is not a CRAN submission, published package or compatibility claim for companion package pins. Use the exact reviewed integrated-branch commit for a local installation; the earlier installation examples below intentionally reproduce historical development revisions. Companion packages' existing development gates require their earlier exact versions until an independent integration test updates them.
+The isolated [integrated candidate branch](https://github.com/f-slg/fhircore/tree/qa/integrated-core-release) combines the exact first-release metadata/preflight revision [a93e042](https://github.com/f-slg/fhircore/tree/a93e04227ff6086804ff158f37e9ba713858b098) and independently verified all-six datatype API revision [970ca940](https://github.com/f-slg/fhircore/tree/970ca940f6e3b1ba58de8722de98bbb8967b83da); their common ancestor is 05c2a73. This is not a CRAN submission, published package or compatibility claim for companion package pins. The [exact integrated commit af19c2e](https://github.com/f-slg/fhircore/tree/af19c2e66c9910ada47d05b273dc464cea5b518f) passed [offline proposed-release preflight](https://github.com/f-slg/fhircore/actions/runs/51994831272): R 4.1.3 and R-devel, 480 installed synthetic assertions in each lane, zero errors/warnings and one clock-verification NOTE in offline CRAN-mode checks. Remote incoming was explicitly disabled; the separate exact R4 model regression passed. The earlier installation examples below intentionally reproduce historical development revisions.
+
+```r
+remotes::install_github("f-slg/fhircore",
+  ref = "af19c2e66c9910ada47d05b273dc464cea5b518f", upgrade = "never")
+```
+ Companion packages' existing development gates require their earlier exact versions until an independent integration test updates them.
 
 The [exact datatype metadata audit](https://github.com/f-slg/fhircore/actions/runs/51990499620) at the development pin observed 351 version-specific base definitions and 2,963 element metadata rows: DSTU2 33/271, STU3 53/437, R4 61/523, R4B 63/525, R5 69/584, experimental R6 snapshot1 72/623. Counts include concrete/abstract and primitive/complex base definitions, not unique names across releases or validated instances. DSTU1 remains a historical resource index. DSTU2 normalizes source datatype kind via an explicit historical base-name registry and excludes constrained aliases rather than guessing them.
 

@@ -55,11 +55,7 @@ def extract_selected(archive, output):
     if "package.json" not in selected or len(selected) < 2:
         raise ValueError("archive missing expected flat package layout")
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("version", choices=PACKAGES)
-    parser.add_argument("--strict", action="store_true")
-    args = parser.parse_args()
+def load_pins():
     pins = json.loads(os.environ.get("FHIR_ARCHIVE_PINS", "{}") or "{}")
     if not isinstance(pins, dict) or any(k not in PACKAGES or
          not isinstance(v,str) or not re.fullmatch(r"[a-f0-9]{64}",v)
@@ -68,37 +64,58 @@ def main():
     observed_file = pathlib.Path(__file__).resolve().parents[1] / "inst/extdata/model-observed-packages.csv"
     with observed_file.open(newline="") as source:
         observed = {row["version"]: row["archive_sha256"] for row in csv.DictReader(source)}
-    pin = pins.get(args.version)
-    if args.strict and not pin:
+    return pins, observed
+
+def download_exact(version, root, pins, observed, strict):
+    pin = pins.get(version)
+    if strict and not pin:
         raise ValueError("manual replay requires an independently approved archive SHA-256")
     pin_source = "independently_supplied" if pin else "observed_discovery"
-    pin = pin or observed.get(args.version)
-    package = PACKAGES[args.version]
-    url = f"https://packages2.fhir.org/packages/{package}/{args.version}"
+    pin = pin or observed.get(version)
+    package = PACKAGES[version]
+    url = f"https://packages2.fhir.org/packages/{package}/{version}"
+    root.mkdir()
+    archive, output = root / "package.tgz", root / "package"
+    output.mkdir()
+    subprocess.run(["curl", "--fail", "--silent", "--show-error", "--location",
+                    "--proto", "=https", "--proto-redir", "=https",
+                    "--max-redirs", "4", "--max-time", "180",
+                    "--retry", "2", "--retry-delay", "2", "--retry-all-errors",
+                    "--retry-max-time", "180",
+                    "--max-filesize", str(MAX_ARCHIVE),
+                    "--header", "FHIR-Package-Download: tarball",
+                    "--output", str(archive), url], check=True)
+    if archive.stat().st_size > MAX_ARCHIVE:
+        raise ValueError("archive size limit")
+    with archive.open("rb") as source:
+        sha = hashlib.file_digest(source, "sha256").hexdigest()
+    print(f"{package}#{version} archive_sha256={sha} "
+          f"pin={pin_source if pin == sha else 'mismatch_or_discovery'}", flush=True)
+    if not pin or pin != sha:
+        raise ValueError("archive hash mismatch or missing pin")
+    extract_selected(archive, output)
+    meta = json.loads((output / "package.json").read_bytes())
+    if meta.get("name") != package or meta.get("version") != version:
+        raise ValueError("registry returned another release")
+    return output
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("version", choices=PACKAGES)
+    parser.add_argument("--compare-version", choices=PACKAGES)
+    parser.add_argument("--strict", action="store_true")
+    args = parser.parse_args()
+    pins, observed = load_pins()
     with tempfile.TemporaryDirectory(prefix="fhir-models-") as work:
         d = pathlib.Path(work)
-        archive, output = d / "package.tgz", d / "package"
-        output.mkdir()
-        subprocess.run(["curl", "--fail", "--silent", "--show-error", "--location",
-                        "--proto", "=https", "--proto-redir", "=https",
-                        "--max-redirs", "4", "--max-time", "180",
-                        "--max-filesize", str(MAX_ARCHIVE),
-                        "--header", "FHIR-Package-Download: tarball",
-                        "--output", str(archive), url], check=True)
-        if archive.stat().st_size > MAX_ARCHIVE:
-            raise ValueError("archive size limit")
-        with archive.open("rb") as source:
-            sha = hashlib.file_digest(source, "sha256").hexdigest()
-        print(f"{package}#{args.version} archive_sha256={sha} "
-              f"pin={pin_source if pin == sha else 'mismatch_or_discovery'}", flush=True)
-        if pin and pin != sha:
-            raise ValueError("archive hash mismatch")
-        extract_selected(archive, output)
-        meta = json.loads((output / "package.json").read_bytes())
-        if meta.get("name") != package or meta.get("version") != args.version:
-            raise ValueError("registry returned another release")
-        subprocess.run(["Rscript", "tools/model_inventory.R", str(output),
-                        args.version], check=True)
+        left = download_exact(args.version, d / "left", pins, observed, args.strict)
+        if args.compare_version:
+            right = download_exact(args.compare_version, d / "right", pins, observed, args.strict)
+            subprocess.run(["Rscript", "tools/model_diff.R", str(left), args.version,
+                            str(right), args.compare_version], check=True)
+        else:
+            subprocess.run(["Rscript", "tools/model_inventory.R", str(left),
+                            args.version], check=True)
 
 if __name__ == "__main__":
     main()

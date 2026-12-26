@@ -83,3 +83,8 @@ recurso e historial cuando existe. Detecta repeticiones y ambigüedad sin
 fusionar pacientes. Las referencias locales y contenidas conservan su ámbito;
 las referencias absolutas y lógicas no se resuelven. No es un MPI clínico ni
 un algoritmo de equivalencia entre personas.
+
+`core_model_diff()` compara metadatos estructurales de dos definiciones base
+verificadas: rutas, cardinalidades, elecciones, tipos y segmentos repetidos.
+Mantiene la ambigüedad sin inferir renombres, equivalencia clínica o pérdida
+real de datos en una transformación.

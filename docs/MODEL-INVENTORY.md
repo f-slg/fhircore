@@ -190,3 +190,36 @@ bytes; the JSON parser view drops only one leading UTF-8 BOM after digest
 verification. Repeated BOM, embedded NUL and non-UTF-8 byte sequences
 fail closed before parsing. This avoids parser warnings without global
 warning suppression or alteration of official archive fingerprints.
+
+## Structural model comparison (development)
+
+`core_model_diff(left_handle, right_handle, resource_type)` compares
+exact verified base resource element metadata. It preserves both complete
+element tables, exact source/target manifest and definition fingerprints,
+abstract and special-payload categories; an exact resource name absent from
+one release is added or removed, never inferred to be a rename.
+
+Exact path and modern slice name are candidate-group identities. Each
+unique pair is compared exactly; repeated path/slice groups can only be
+paired by an identical unique element id. Remaining ambiguous rows are
+preserved individually without positional matching. Changes include min/max,
+choice flag, type codes, per-type profile/target values, raw type details,
+element id and modern/legacy reference fields. Changed representation is
+not proof of semantic incompatibility. No clinical equivalence is inferred.
+A change row references the exact input element-table row indices so
+mapping authors can review each difference explicitly.
+
+This diff is a candidate review input for future fhirbuild transformation
+profiles and the loss ledger, never a generated mapping or proof of
+actual preservation/loss: actual source values, target constraints,
+terminology and approved mapping decisions must be evaluated separately.
+Choice paths such as value[x] remain literal schema paths and should not be
+passed as instance-indexed loss ledger paths without explicit mapping.
+
+The official structural diff CI downloads both exact pinned archive pairs
+R4 4.0.1→R5 5.0.0 and DSTU2 1.0.2→STU3 3.0.2, checks archive and manifest
+hashes, compares Patient and Observation with full row coverage, checks
+historical Conformance removal and CapabilityStatement addition without
+a rename inference. Only compact counts and selected structural rows
+are logged. Independent publisher authenticity and clinical mapping
+remain unverified.

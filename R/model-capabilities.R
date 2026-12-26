@@ -1,7 +1,7 @@
 # Explicit layer matrix. Version availability is scoped, not compliance.
 core_model_capabilities <- function() {
   v <- core_versions()
-  capabilities <- c("model_catalog", "base_element_introspection",
+  capabilities <- c("model_catalog", "base_element_introspection", "structural_model_diff",
     "identity", "reference", "scoped_identity_ledger", "scoped_reference",
     "construction", "view_validation",
     "clinical_profile_validation", "conversion")
@@ -32,6 +32,11 @@ core_model_capabilities <- function() {
   out$status[primitive & !r4] <- "not_available_through_primitive_gate"
   out$evidence[primitive & r4] <-
     "https://github.com/f-slg/fhircore/actions/runs/51970815101"
+  diff <- out$capability == "structural_model_diff"
+  out$available[diff & !legacy] <- TRUE
+  out$status[diff & !legacy] <- "verified_local_pair_required_metadata_only"
+  out$status[diff & experimental] <- "experimental_local_pair_required_metadata_only"
+  out$status[diff & legacy] <- "unavailable_legacy_profile"
   scoped <- out$capability == "scoped_identity_ledger"
   scoped_ref <- out$capability == "scoped_reference"
   out$available[scoped & !legacy] <- TRUE
@@ -41,9 +46,10 @@ core_model_capabilities <- function() {
   out$available[scoped_ref & r4] <- TRUE
   out$status[scoped_ref & r4] <- "R4_scoped_candidate_unresolved_only"
   out$status[scoped_ref & !r4] <- "not_available_through_primitive_gate"
-  out$scope <- ifelse(scoped | scoped_ref, "metadata_keys_no_resolution_or_matching",
+  out$scope <- ifelse(diff, "exact_pairwise_base_metadata_no_mapping",
+    ifelse(scoped | scoped_ref, "metadata_keys_no_resolution_or_matching",
     ifelse(is_catalog, "resource_type_inventory_only",
     ifelse(is_elements, "local_exact_package_base_element_metadata_only",
-      ifelse(primitive, "lexical_primitives_only", "no_operation_implemented"))))
+      ifelse(primitive, "lexical_primitives_only", "no_operation_implemented")))))
   out
 }

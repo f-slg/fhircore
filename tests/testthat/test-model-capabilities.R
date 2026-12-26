@@ -29,3 +29,12 @@ test_that("scoped ledger metadata is separate from original primitive operations
   expect_identical(x$version[x$capability == "scoped_reference" & x$available], "4.0.1")
   expect_false(any(x$available[x$capability == "clinical_profile_validation"]))
 })
+
+test_that("structural diff scope does not claim conversion or clinical equivalence", {
+  x <- core_model_capabilities()
+  d <- x[x$capability == "structural_model_diff", ]
+  expect_false(d$available[d$version == "0.0.82"])
+  expect_true(all(d$available[d$version != "0.0.82"]))
+  expect_false(any(x$available[x$capability %in%
+                                 c("construction","conversion","clinical_profile_validation")]))
+})

@@ -136,3 +136,8 @@ ambiguity without matching patients or dropping rows. `core_scoped_reference()`
 produces R4 scoped unresolved candidates and requires exact container history
 for stable contained keys. Absolute and logical identifiers remain unresolved.
 See [institutional QA](docs/INSTITUTIONAL-QA.md).
+
+`core_model_diff()` compares exact pinned base model paths, cardinalities,
+choice/type metadata and repeated slices between versions, preserving
+ambiguous rows. It supplies review candidates rather than mapping or
+actual transformation-loss claims.

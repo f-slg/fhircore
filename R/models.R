@@ -89,22 +89,54 @@ core_model_manifest <- function(directory) {
     x, perl = TRUE)
 }
 
-# R4/R5 base datatype catalogue. Same exact package manifest as resources.
+# Exact release-aware base datatype catalogue; same package manifest as resources.
 .core_datatype_name <- function(x) {
   .core_scalar_string(x) && grepl("^[A-Za-z][A-Za-z0-9]*\\z", x, perl=TRUE)
 }
 .core_empty_datatypes <- function() {
   data.frame(datatype=character(),kind=character(),abstract=logical(),
     category=character(),source_file=character(),fingerprint=character(),
-    stringsAsFactors=FALSE)
+    source_kind=character(),classification=character(),stringsAsFactors=FALSE)
+}
+# Explicit DSTU2 unconstrained base names, from exact archive discovery.
+# Some historically named restricted primitive types (code, id, oid, etc.)
+# have constrainedType and are excluded, like constrained Quantity profiles.
+.core_legacy_datatype_kind <- function(type) {
+  primitives <- c("base64Binary","boolean","date","dateTime","decimal","instant",
+    "integer","string","time","uri","xhtml")
+  complex <- c("Address","Annotation","Attachment","BackboneElement",
+    "CodeableConcept","Coding","ContactPoint","ElementDefinition","Extension",
+    "HumanName","Identifier","Meta","Narrative","Period","Quantity","Range",
+    "Ratio","Reference","SampledData","Signature","Timing","Element")
+  if (type %in% primitives) return("primitive-type")
+  if (type %in% complex) return("complex-type")
+  .core_stop("fhircore_unidentified_legacy_base_datatype")
 }
 .core_datatype_catalog_row <- function(x,file,version,fingerprint) {
-  if (!(version %in% c("4.0.1","5.0.0")) ||
-      !isTRUE(x$kind %in% c("complex-type","primitive-type"))) return(NULL)
-  if (!identical(x$derivation,"specialization") &&
-      !(is.null(x$derivation) && identical(x$abstract,TRUE) &&
-        isTRUE(x$id %in% c("Base","Element")))) return(NULL)
-  type <- x$type
+  if (identical(version,"1.0.2")) {
+    if (!identical(x$kind,"datatype") || !is.null(x$constrainedType)) return(NULL)
+    if (!is.null(x$type) || !is.null(x$derivation) ||
+        !.core_datatype_name(x$id)) .core_stop("fhircore_invalid_legacy_datatype_metadata")
+    type <- x$id
+    kind <- .core_legacy_datatype_kind(type)
+    classification <- "legacy_explicit_base_name_registry"
+    if (is.null(x$base)) {
+      if (!identical(type,"Element") || !identical(x$abstract,TRUE))
+        .core_stop("fhircore_invalid_legacy_datatype_metadata")
+    } else if (!.core_scalar_string(x$base) ||
+               !grepl("^http://hl7.org/fhir/StructureDefinition/[A-Za-z][A-Za-z0-9]*\\z",x$base,perl=TRUE)) {
+      .core_stop("fhircore_invalid_legacy_datatype_metadata")
+    }
+  } else {
+    if (!(version %in% c("3.0.2","4.0.1","4.3.0","5.0.0","6.0.0-snapshot1")) ||
+        !isTRUE(x$kind %in% c("complex-type","primitive-type"))) return(NULL)
+    if (!identical(x$derivation,"specialization") &&
+        !(is.null(x$derivation) && identical(x$abstract,TRUE) &&
+          isTRUE(x$id %in% c("Base","Element")))) return(NULL)
+    type <- x$type
+    kind <- x$kind
+    classification <- "declared_base_definition_kind"
+  }
   if (!.core_datatype_name(type) || !identical(x$id,type) ||
       !identical(x$url,paste0("http://hl7.org/fhir/StructureDefinition/",type)) ||
       !identical(x$fhirVersion,version) ||
@@ -114,10 +146,11 @@ core_model_manifest <- function(directory) {
       !identical(x$snapshot$element[[1L]]$path,type)) {
     .core_stop("fhircore_invalid_base_datatype_metadata")
   }
-  data.frame(datatype=type,kind=x$kind,abstract=x$abstract,
-    category=if (x$abstract) "abstract_datatype" else if (x$kind=="primitive-type")
+  data.frame(datatype=type,kind=kind,abstract=x$abstract,
+    category=if (x$abstract) "abstract_datatype" else if (kind=="primitive-type")
       "primitive_datatype" else "complex_datatype",
-    source_file=file,fingerprint=fingerprint,stringsAsFactors=FALSE)
+    source_file=file,fingerprint=fingerprint,source_kind=x$kind,
+    classification=classification,stringsAsFactors=FALSE)
 }
 
 core_import_models <- function(directory, version, expected_manifest,

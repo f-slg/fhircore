@@ -40,6 +40,23 @@ jobs:
         env:
           TINYTEX_INSTALLER: TinyTeX-1
           TINYTEX_VERSION: '2026.12'
+      - name: Ensure minimal index and HTML tools
+        shell: bash
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          if command -v tlmgr >/dev/null; then
+            tlmgr --version
+            # TinyTeX-1 includes common fonts and Rd styles, but not makeindex.
+            if ! command -v makeindex >/dev/null; then
+              timeout 80s tlmgr install makeindex
+            fi
+          fi
+          if ! command -v tidy >/dev/null; then
+            sudo apt-get install --yes --no-install-recommends tidy
+          fi
+          command -v makeindex
+          command -v tidy
       - name: Build source in an isolated network namespace
         shell: bash
         run: |
@@ -55,12 +72,33 @@ jobs:
             echo "Unexpected archive content"; exit 1
           fi
           echo "Offline source build and archive content gate: PASS"
+      - name: Render actual tarball Rd reference manual with diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/fhircore-manual-source"
+          tar -xzf fhircore_0.1.0.tar.gz -C "$RUNNER_TEMP/fhircore-manual-source"
+          cd "$RUNNER_TEMP/fhircore-manual-source"
+          # Render from the extracted source archive, not the checkout.
+          if ! R CMD Rd2pdf --no-preview --no-clean --build-dir=rd-build --output=reference.pdf fhircore; then
+            if test -f rd-build/Rd2.log; then tail -100 rd-build/Rd2.log; fi
+            exit 1
+          fi
+          test -s reference.pdf
+          test "$(head -c 5 reference.pdf)" = '%PDF-'
+          stat -c 'Standalone PDF manual bytes: %s' reference.pdf
+          sha256sum reference.pdf
       - name: Full CRAN-mode check including PDF manual
         shell: bash
         run: |
           set -euo pipefail
           R --version | head -1
-          R CMD check --as-cran fhircore_0.1.0.tar.gz
+          status=0
+          R CMD check --as-cran fhircore_0.1.0.tar.gz || status=$?
+          if test "$status" != 0; then
+            find fhircore.Rcheck -maxdepth 2 -name '*manual*.log' -exec tail -100 {} \; || true
+            exit "$status"
+          fi
           test -s fhircore.Rcheck/00check.log
           tail -50 fhircore.Rcheck/00check.log
           # Fail if the PDF check was skipped or did not succeed.

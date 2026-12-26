@@ -1,7 +1,7 @@
 Package: fhircore
 Type: Package
 Title: Shared Version and Identity Primitives for FHIR Workflows
-Version: 0.1.0
+Version: 0.1.0.9000
 Authors@R: c(
     person("Ronald Fabricio", "Salas Guerrero",
       email = "fabriciosalasguerrero@gmail.com",

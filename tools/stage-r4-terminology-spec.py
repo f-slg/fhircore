@@ -4,7 +4,7 @@ URL="https://packages2.fhir.org/packages/hl7.fhir.r4.core/4.0.1"
 SHA="b090bf929e1f665cf2c91583720849695bc38d2892a7c5037c56cb00817fb091"
 SIZE=4531911
 HOSTS={"packages2.fhir.org","packages-cdn.fhir.org"}
-NAMES=("administrative-gender","encounter-status")
+NAMES=("administrative-gender","encounter-status","bundle-type","contact-point-system")
 MEMBERS={f"package/{kind}-{n}.json" for n in NAMES for kind in ("CodeSystem","ValueSet")}
 def safe(url):
  u=urllib.parse.urlsplit(url)

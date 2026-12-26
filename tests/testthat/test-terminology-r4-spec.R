@@ -59,6 +59,9 @@ test_that("unsupported hierarchy, filter, modifier, supplement, expansion and ve
  vs<-.r4p_vs();vs$expansion<-list(total=2)
  expect_error(fhircore:::.core_r4spec_valueset(vs,.r4p_raw(vs),cs,binding),"unsupported_field")
  expect_error(core_terminology_r4_spec("not-present",systems="observation-status"),"unsupported_selection")
+ expect_error(core_terminology_r4_spec("not-present",systems="diagnostic-report-status"),"unsupported_selection")
+ expect_error(core_terminology_r4_spec("not-present",systems=c("bundle-type","bundle-type")),"unsupported_selection")
+ expect_error(core_terminology_r4_spec("not-present",systems="contact-point-system",value_sets="bundle-type"),"unsupported_selection")
  expect_error(core_terminology_r4_spec("not-present",systems="administrative-gender",
               value_sets="administrative-gender"),"explicit_version_binding_required")
  f<-tempfile();on.exit(unlink(f))

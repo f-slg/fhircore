@@ -1,7 +1,7 @@
 # Only selected public specification artifacts from the exact observed
 # official R4 core archive. No network, no FHIR terminology service.
 .core_r4spec_pin <- "b090bf929e1f665cf2c91583720849695bc38d2892a7c5037c56cb00817fb091"
-.core_r4spec_approved <- c("administrative-gender","encounter-status")
+.core_r4spec_approved <- c("administrative-gender","encounter-status","bundle-type","contact-point-system")
 .core_r4spec_fail <- function(reason) .core_stop(paste0("fhircore_r4spec_",reason))
 
 .core_r4spec_no_keys <- function(x,keys) {
@@ -112,7 +112,7 @@
   if (!identical(x$resourceType,"ValueSet") || !identical(x$id,cs$id) ||
       !identical(x$url,cs$valueset) || !identical(x$version,"4.0.1") ||
       !identical(x$immutable,TRUE)) .core_r4spec_fail("unsupported_valueset_identity_or_scope")
-  # The two reviewed source ValueSets define entire-system inclusion.
+  # The reviewed source ValueSets define entire-system inclusion.
   # Refuse filtered, imported, exclusion or expansion data outright.
   .core_term_fields(x$compose,"include","include")
   includes<-.core_term_array(x$compose$include,TRUE)

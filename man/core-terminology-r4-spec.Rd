@@ -8,8 +8,8 @@ core_terminology_r4_spec(archive, systems, value_sets = character(),
 \arguments{
 \item{archive}{Caller-provided local hl7.fhir.r4.core version 4.0.1
 archive. Must match the exact observed SHA-256 and size. No download.}
-\item{systems}{Explicit selection from administrative-gender and encounter-status.}
-\item{value_sets}{Optional matching subset of those two whole-system ValueSets.}
+\item{systems}{Explicit selection from administrative-gender, encounter-status, bundle-type and contact-point-system.}
+\item{value_sets}{Optional matching subset of those four whole-system ValueSets.}
 \item{version_bindings}{Named character vector with a caller-approved exact
 CodeSystem business version for each selected ValueSet. Names are exact
 system URIs. No default inferred binding.}
@@ -36,7 +36,7 @@ vocabulary or clinical validation.}
   interpreted by this limited operation: this is not a lossless or
   semantics-preserving transformation of the entire resource.
 
-  The two matching public source ValueSets are immutable and declare entire
+  The matching public source ValueSets are immutable and declare entire
   CodeSystem inclusion without an explicit system version. They cannot be
   used by the ordinary explicit ValueSet contract unmodified. A caller must
   expressly bind each included system to its reviewed exact local
@@ -62,4 +62,9 @@ No artifact contents are redistributed.}
 \url{https://hl7.org/fhir/R4/valueset-administrative-gender.html}
 \url{https://hl7.org/fhir/R4/codesystem-encounter-status.html}
 \url{https://hl7.org/fhir/R4/valueset-encounter-status.html}
+\url{https://hl7.org/fhir/R4/codesystem-bundle-type.html}
+\url{https://hl7.org/fhir/R4/valueset-bundle-type.html}
+\url{https://hl7.org/fhir/R4/codesystem-contact-point-system.html}
+\url{https://hl7.org/fhir/R4/valueset-contact-point-system.html}
+\url{https://hl7.org/fhir/R4/license.html}
 }

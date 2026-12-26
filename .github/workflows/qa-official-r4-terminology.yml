@@ -1,7 +1,7 @@
-name: Exact public R4 terminology projection
+name: Expanded exact public R4 flat terminology projection
 on:
   push:
-    branches: [dev/official-r4-terminology-projection]
+    branches: [dev/official-r4-flat-terminology-expanded]
     paths: ['.github/workflows/qa-official-r4-terminology.yml']
   workflow_dispatch:
 permissions:

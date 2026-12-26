@@ -89,6 +89,36 @@ core_model_manifest <- function(directory) {
     x, perl = TRUE)
 }
 
+# R4/R5 base datatype catalogue. Same exact package manifest as resources.
+.core_datatype_name <- function(x) {
+  .core_scalar_string(x) && grepl("^[A-Za-z][A-Za-z0-9]*\\z", x, perl=TRUE)
+}
+.core_empty_datatypes <- function() {
+  data.frame(datatype=character(),kind=character(),abstract=logical(),
+    category=character(),source_file=character(),fingerprint=character(),
+    stringsAsFactors=FALSE)
+}
+.core_datatype_catalog_row <- function(x,file,version,fingerprint) {
+  if (!(version %in% c("4.0.1","5.0.0")) ||
+      !isTRUE(x$kind %in% c("complex-type","primitive-type"))) return(NULL)
+  if (!identical(x$derivation,"specialization") &&
+      !(is.null(x$derivation) && identical(x$abstract,TRUE) &&
+        isTRUE(x$id %in% c("Base","Element")))) return(NULL)
+  type <- x$type
+  if (!.core_datatype_name(type) || !identical(x$id,type) ||
+      !identical(x$url,paste0("http://hl7.org/fhir/StructureDefinition/",type)) ||
+      !identical(x$fhirVersion,version) || !.core_publisher(x$publisher) ||
+      !is.logical(x$abstract) || length(x$abstract)!=1L || is.na(x$abstract) ||
+      !is.list(x$snapshot$element) || length(x$snapshot$element)<1L ||
+      !identical(x$snapshot$element[[1L]]$path,type)) {
+    .core_stop("fhircore_invalid_base_datatype_metadata")
+  }
+  data.frame(datatype=type,kind=x$kind,abstract=x$abstract,
+    category=if (x$abstract) "abstract_datatype" else if (x$kind=="primitive-type")
+      "primitive_datatype" else "complex_datatype",
+    source_file=file,fingerprint=fingerprint,stringsAsFactors=FALSE)
+}
+
 core_import_models <- function(directory, version, expected_manifest,
                                require_r4_count = TRUE) {
   if (!.core_scalar_string(version) || !.core_scalar_string(expected_manifest) ||
@@ -116,12 +146,18 @@ core_import_models <- function(directory, version, expected_manifest,
     .core_stop("fhircore_wrong_model_package_metadata")
   }
   model_names <- setdiff(names(data$bytes), "package.json")
+  datatype_rows <- list()
   models <- lapply(model_names, function(file) {
     x <- .core_model_json(data$bytes[[file]])
     if (!identical(x$resourceType, "StructureDefinition")) {
       .core_stop("fhircore_wrong_model_resource_type")
     }
-    if (!identical(x$kind, "resource")) return(NULL)
+    if (!identical(x$kind, "resource")) {
+      d <- .core_datatype_catalog_row(x,file,version,
+        data$manifest$fingerprint[match(file,data$manifest$file)])
+      if (!is.null(d)) datatype_rows[[file]] <<- d
+      return(NULL)
+    }
     # DSTU2 uses base and constrainedType rather than type/derivation.
     legacy <- identical(version, "1.0.2")
     if (legacy) {
@@ -172,8 +208,13 @@ core_import_models <- function(directory, version, expected_manifest,
                  c("Bundle","Parameters","Binary")))) {
     .core_stop("fhircore_r4_inventory_count_mismatch")
   }
+  datatypes <- if (length(datatype_rows)) do.call(rbind,datatype_rows) else .core_empty_datatypes()
+  if (anyDuplicated(datatypes$datatype) || any(datatypes$datatype %in% catalog$resource_type))
+    .core_stop("fhircore_duplicate_base_datatype")
+  datatypes <- datatypes[order(datatypes$datatype,method="radix"),,drop=FALSE]
+  rownames(datatypes) <- NULL
   list(version = version, package_id = meta$name,
-       manifest_fingerprint = data$fingerprint, catalog = catalog,
+       manifest_fingerprint = data$fingerprint, catalog = catalog, datatypes = datatypes,
        counts = c(concrete = nrow(concrete),
                   row_resource = sum(concrete$category == "row_resource"),
                   special_payload = sum(concrete$category == "special_payload"),

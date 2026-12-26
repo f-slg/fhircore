@@ -1,7 +1,7 @@
 # Explicit layer matrix. Version availability is scoped, not compliance.
 core_model_capabilities <- function() {
   v <- core_versions()
-  capabilities <- c("model_catalog", "base_element_introspection", "structural_model_diff",
+  capabilities <- c("model_catalog", "base_element_introspection", "base_datatype_introspection", "structural_model_diff",
     "identity", "reference", "scoped_identity_ledger", "scoped_reference",
     "construction", "view_validation",
     "clinical_profile_validation", "conversion")
@@ -25,6 +25,11 @@ core_model_capabilities <- function() {
   out$status[is_elements & experimental] <- "experimental_verified_pinned_local_definition_only"
   out$evidence[(is_catalog | is_elements) & !legacy] <-
     "https://github.com/f-slg/fhircore/actions/runs/51970815092"
+  datatype <- out$capability == "base_datatype_introspection"
+  modern <- out$version %in% c("4.0.1","5.0.0")
+  out$available[datatype & modern] <- TRUE
+  out$status[datatype & modern] <- "pinned_local_base_datatype_metadata_only"
+  out$status[datatype & !modern] <- "unavailable_through_datatype_gate"
   primitive <- out$capability %in% c("identity","reference")
   r4 <- out$version == "4.0.1"
   out$available[primitive & r4] <- TRUE
@@ -51,5 +56,6 @@ core_model_capabilities <- function() {
     ifelse(is_catalog, "resource_type_inventory_only",
     ifelse(is_elements, "local_exact_package_base_element_metadata_only",
       ifelse(primitive, "lexical_primitives_only", "no_operation_implemented")))))
+  out$scope[datatype] <- "local_exact_package_base_datatype_metadata_only"
   out
 }

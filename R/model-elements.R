@@ -15,6 +15,7 @@ core_model_open <- function(directory, version, expected_manifest,
   handle <- new.env(parent = emptyenv())
   handle$directory <- normalizePath(directory, winslash = "/", mustWork = TRUE)
   handle$catalog <- inventory$catalog
+  handle$datatypes <- inventory$datatypes
   handle$version <- inventory$version
   handle$package_id <- inventory$package_id
   handle$manifest_fingerprint <- inventory$manifest_fingerprint
@@ -124,30 +125,59 @@ core_model_elements <- function(handle, resource_type, allow_abstract = FALSE) {
   if (entry$abstract && !allow_abstract) {
     .core_stop("fhircore_abstract_model_not_allowed")
   }
-  # Always read and verify exact bytes, even on cache hits. Never trust mtime.
-  bytes <- .core_model_read_pinned(handle$directory, entry$source_file,
-                                  entry$fingerprint)
+  .core_model_entry_elements(handle,entry,resource_type,FALSE)
+}
+
+core_model_datatypes <- function(handle) {
+  if (!inherits(handle,"fhircore_model_handle") || !is.environment(handle)) {
+    .core_stop("fhircore_invalid_element_request")
+  }
+  if (!(handle$version %in% c("4.0.1","5.0.0"))) {
+    .core_stop("fhircore_datatype_introspection_unavailable_for_version")
+  }
+  handle$datatypes
+}
+
+core_model_datatype_elements <- function(handle,datatype,allow_abstract=FALSE) {
+  catalog <- core_model_datatypes(handle)
+  if (!.core_datatype_name(datatype) || !is.logical(allow_abstract) ||
+      length(allow_abstract)!=1L || is.na(allow_abstract))
+    .core_stop("fhircore_invalid_element_request")
+  if (datatype %in% handle$catalog$resource_type)
+    .core_stop("fhircore_resource_not_datatype")
+  row <- match(datatype,catalog$datatype)
+  if (is.na(row)) .core_stop("fhircore_unknown_base_datatype")
+  entry <- catalog[row,,drop=FALSE]
+  if (entry$abstract && !allow_abstract)
+    .core_stop("fhircore_abstract_model_not_allowed")
+  .core_model_entry_elements(handle,entry,datatype,TRUE)
+}
+
+.core_model_entry_elements <- function(handle,entry,name,is_datatype) {
+  # Always verify raw bytes, even on cache hits; same reader and LRU.
+  bytes <- .core_model_read_pinned(handle$directory,entry$source_file,entry$fingerprint)
   key <- entry$fingerprint
   cache <- handle$cache
-  if (exists(key, envir = cache, inherits = FALSE)) {
-    cache$order <- c(setdiff(cache$order, key), key)
-    return(get(key, envir = cache, inherits = FALSE))
+  if (exists(key,envir=cache,inherits=FALSE)) {
+    cache$order <- c(setdiff(cache$order,key),key)
+    return(get(key,envir=cache,inherits=FALSE))
   }
   def <- .core_model_json(bytes)
-  # The manifest and source file fingerprint fixed this exact definition;
-  # no profile selection or interpretation of bindings/invariants here.
-  result <- list(version = handle$version, package_id = handle$package_id,
-    resource_type = resource_type, abstract = entry$abstract,
-    category = entry$category, canonical = def$url, fingerprint = key,
-    manifest_fingerprint = handle$manifest_fingerprint,
-    profile = "base_definition_only",
-    validation = "not_performed",
-    elements = .core_element_table(def))
-  if (handle$max_cached > 0L) {
-    assign(key, result, envir = cache)
-    cache$order <- c(cache$order, key)
-    while (length(cache$order) > handle$max_cached) {
-      rm(list = cache$order[[1L]], envir = cache)
+  result <- list(version=handle$version,package_id=handle$package_id)
+  if (is_datatype) {
+    result$datatype <- name
+    result$kind <- entry$kind
+  } else {
+    result$resource_type <- name
+  }
+  result <- c(result,list(abstract=entry$abstract,category=entry$category,
+    canonical=def$url,fingerprint=key,manifest_fingerprint=handle$manifest_fingerprint,
+    profile="base_definition_only",validation="not_performed",elements=.core_element_table(def)))
+  if (handle$max_cached>0L) {
+    assign(key,result,envir=cache)
+    cache$order <- c(cache$order,key)
+    while (length(cache$order)>handle$max_cached) {
+      rm(list=cache$order[[1L]],envir=cache)
       cache$order <- cache$order[-1L]
     }
   }

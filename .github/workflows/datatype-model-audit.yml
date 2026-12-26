@@ -1,0 +1,30 @@
+name: Pinned datatype metadata
+on:
+  push:
+    branches: [qa/pinned-datatype-introspection]
+    paths: ['.github/workflows/datatype-model-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+      - name: Check package and synthetic regression
+        run: Rscript -e 'rcmdcheck::rcmdcheck(args="--no-manual",error_on="warning")'
+      - name: Exact pinned official R4/R5 definitions
+        run: |
+          R CMD INSTALL .
+          python3 tools/datatype_model_audit.py

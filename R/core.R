@@ -24,6 +24,13 @@ core_versions <- function() {
     implementation = c("legacy_planned", "planned", "planned",
                        "partial_primitives", "planned", "planned",
                        "experimental_metadata_only"),
+    implementation_scope = "primitive_gate_only",
+    model_catalog_status = c("historical_index_only", rep("observed_archive_inventory", 5L),
+                             "experimental_observed_archive_inventory"),
+    element_introspection_status = c("unavailable_legacy_profile",
+      rep("observed_pinned_local_definition", 5L), "experimental_observed_pinned_local_definition"),
+    construction_status = "not_provided_by_fhircore",
+    clinical_profile_validation_status = "not_provided_by_fhircore",
     specification = c("https://hl7.org/fhir/directory.html",
                       "https://hl7.org/fhir/DSTU2/",
                       "https://hl7.org/fhir/STU3/",
@@ -47,6 +54,10 @@ core_capabilities <- function() {
   res$available <- res$version == "4.0.1" &
     res$capability %in% c("identity", "reference", "wire_fingerprint",
                          "provenance", "loss_report")
+  res$layer <- ifelse(res$capability %in% c("identity", "reference", "wire_fingerprint",
+    "provenance", "loss_report"), "primitive", "unimplemented_operation")
+  res$availability_scope <- ifelse(res$available, "R4_partial_primitive_only",
+                                  "not_available_through_primitive_gate")
   res
 }
 

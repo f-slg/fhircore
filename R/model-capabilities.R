@@ -1,0 +1,38 @@
+# Explicit layer matrix. Version availability is scoped, not compliance.
+core_model_capabilities <- function() {
+  v <- core_versions()
+  capabilities <- c("model_catalog", "base_element_introspection",
+    "identity", "reference", "construction", "view_validation",
+    "clinical_profile_validation", "conversion")
+  out <- expand.grid(version = v$version, capability = capabilities,
+                     stringsAsFactors = FALSE)
+  out$available <- FALSE
+  out$status <- "not_provided_by_fhircore"
+  out$evidence <- NA_character_
+  is_catalog <- out$capability == "model_catalog"
+  legacy <- out$version == "0.0.82"
+  experimental <- out$version == "6.0.0-snapshot1"
+  out$available[is_catalog] <- TRUE
+  out$status[is_catalog & legacy] <- "historical_index_only"
+  out$status[is_catalog & !legacy & !experimental] <- "observed_archive_inventory"
+  out$status[is_catalog & experimental] <- "experimental_observed_archive_inventory"
+  out$evidence[is_catalog & legacy] <- "https://hl7.org/fhir/DSTU1/resourcelist.html"
+  is_elements <- out$capability == "base_element_introspection"
+  out$available[is_elements & !legacy] <- TRUE
+  out$status[is_elements & legacy] <- "unavailable_legacy_profile"
+  out$status[is_elements & !legacy & !experimental] <- "verified_pinned_local_definition_only"
+  out$status[is_elements & experimental] <- "experimental_verified_pinned_local_definition_only"
+  out$evidence[(is_catalog | is_elements) & !legacy] <-
+    "https://github.com/f-slg/fhircore/actions/runs/51970815092"
+  primitive <- out$capability %in% c("identity","reference")
+  r4 <- out$version == "4.0.1"
+  out$available[primitive & r4] <- TRUE
+  out$status[primitive & r4] <- "partial_lexical_R4_primitive_only"
+  out$status[primitive & !r4] <- "not_available_through_primitive_gate"
+  out$evidence[primitive & r4] <-
+    "https://github.com/f-slg/fhircore/actions/runs/51970815101"
+  out$scope <- ifelse(is_catalog, "resource_type_inventory_only",
+    ifelse(is_elements, "local_exact_package_base_element_metadata_only",
+      ifelse(primitive, "lexical_primitives_only", "no_operation_implemented")))
+  out
+}

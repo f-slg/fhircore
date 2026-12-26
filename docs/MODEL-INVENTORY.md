@@ -151,3 +151,33 @@ The official archive CI replay attempts to read element snapshots for every
 observed concrete resource of every edition, checks a small Patient and
 Observation contract and logs aggregate counts. Success proves metadata
 extraction only, not instance validation or clinical suitability.
+
+### Verified element introspection evidence
+
+[Official replay and element metadata CI run 51970815092](https://github.com/f-slg/fhircore/actions/runs/51970815092)
+passed all six exact archive pin and catalog comparisons, and read every
+concrete base snapshot, with a two-entry cache. Results:
+
+| Release | Concrete snapshots read | Element metadata rows |
+|---|---:|---:|
+| DSTU2 | 94 | 3,536 |
+| STU3 | 117 | 5,260 |
+| R4 | 146 | 7,138 |
+| R4B | 141 | 7,246 |
+| R5 | 158 | 8,896 |
+| R6 snapshot1 (experimental) | 120 | 7,113 |
+| Total version-specific | 776 | 39,189 |
+
+[R CMD check matrix 51970815101](https://github.com/f-slg/fhircore/actions/runs/51970815101)
+passes Ubuntu, Windows, macOS for the same element API commit.
+These are schema metadata rows, not 39,189 tested clinical scenarios.
+
+`core_model_capabilities()` exposes separate per-version catalog,
+introspection, primitive, construction, view-validation, clinical-profile
+validation and conversion status. `core_versions()$implementation` retains
+its historical **primitive-gate only** meaning and now has an explicit scope
+column plus separate model-layer status fields. `core_capabilities()` still
+gates only its original partial R4 primitive operations. In particular
+R5/R6 local model access does not make their resource identity/Reference
+primitive gates available, and no construction or clinical validation
+capability is provided by fhircore.

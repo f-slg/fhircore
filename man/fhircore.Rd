@@ -37,7 +37,8 @@ core_assert_no_reported_loss(report)
 \arguments{
   \item{version}{Exact FHIR specification version string. R4
     \code{"4.0.1"} is the only implemented primitive contract.
-    Later registry entries are metadata, not implementation claims.}
+    The version registry also exposes separate observed model-catalog and element
+    metadata layers; these do not alter the R4-only primitive gate.}
   \item{capability}{One named operation from \code{core_capabilities()}.}
   \item{resource}{A named list with resourceType and id scalar strings.}
   \item{reference}{A literal reference string, or a named list representing
@@ -72,7 +73,10 @@ of semantic completeness. Use only schema paths and machine codes, not clinical
 data or identifiers.
 }
 \value{
-\code{core_versions()} and \code{core_capabilities()} return data frames;
+\code{core_versions()} and \code{core_capabilities()} return data frames.
+The legacy implementation column refers exclusively to primitive support;
+\code{core_model_capabilities()} separately describes catalog and element layers.
+The original capability gate does not imply construction or validation;
 \code{core_require_version()} invisibly returns the exact version or errors;
 \code{core_identity()}, \code{core_reference()} and \code{core_provenance()}
 return lists; \code{core_wire_fingerprint()} returns a SHA-256 string;

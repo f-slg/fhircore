@@ -107,7 +107,8 @@ core_model_manifest <- function(directory) {
   type <- x$type
   if (!.core_datatype_name(type) || !identical(x$id,type) ||
       !identical(x$url,paste0("http://hl7.org/fhir/StructureDefinition/",type)) ||
-      !identical(x$fhirVersion,version) || !.core_publisher(x$publisher) ||
+      !identical(x$fhirVersion,version) ||
+      !(.core_publisher(x$publisher) || identical(x$publisher,"HL7 FHIR Standard")) ||
       !is.logical(x$abstract) || length(x$abstract)!=1L || is.na(x$abstract) ||
       !is.list(x$snapshot$element) || length(x$snapshot$element)<1L ||
       !identical(x$snapshot$element[[1L]]$path,type)) {

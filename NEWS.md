@@ -1,3 +1,12 @@
+# fhircore 0.1.0.9000 (development only)
+
+* Adds a restricted offline R4 terminology contract over caller-provided
+  CodeSystem, explicit ValueSet and ConceptMap JSON. Exact versioned code
+  identity, unknown/invalid distinctions and ambiguity refusal; no terminology
+  server, clinical validity, licensed vocabulary or remote lookup claim.
+* This development edition is not the frozen proposed 0.1.0 source and does
+  not change its ordinary release gates. Not submitted or published.
+
 # fhircore 0.1.0
 
 Proposed first release; not yet submitted or published.

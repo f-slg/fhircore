@@ -13,7 +13,7 @@
               url = paste0("http://hl7.org/fhir/StructureDefinition/", type),
               publisher = "Health Level Seven International (FHIR Infrastructure)",
               fhirVersion = version, kind = "resource", abstract = type %in% c("Resource", "DomainResource"),
-              snapshot = list(element = list(list(path = type))))
+              snapshot = list(element = list(list(path = type, min = 0L, max = "*"))))
     if (version != "1.0.2") {
       x$type <- type
       if (type != "Resource") x$derivation <- "specialization"

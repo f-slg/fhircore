@@ -103,7 +103,10 @@ def main():
         script=work/"isolated.sh"
         script.write_text("""#!/bin/bash
 set -euo pipefail
-[[ "$(ls /sys/class/net)" == lo ]] || exit 81
+host_ns="$1"; shift
+actual_ns="$(readlink /proc/self/ns/net)"
+[[ "$actual_ns" != "$host_ns" ]] || exit 80
+[[ "$(ip -o link show | awk -F\'[: ]+\' \'{print $2}\')" == lo ]] || { ip -o link show; exit 81; }
 [[ -z "$(ip -o route show)" ]] || exit 82
 [[ -z "$(ip -6 -o route show)" ]] || exit 83
 echo 'Verified isolated namespace: loopback only, no routes'
@@ -115,7 +118,7 @@ exec runuser -u "$user" -- env -i PATH=/usr/bin:/bin HOME="$home" LANG=C.UTF-8 "
         for name,obj in case_fixtures().items():
             f=work/(name+".json");f.write_text(json.dumps(obj,separators=(",",":"))+"\n")
             out=work/(name+".outcome.json")
-            cmd=["sudo","unshare","--net","--fork","--","bash",str(script),os.environ["USER"],str(home),
+            cmd=["sudo","unshare","--net","--fork","--","bash",str(script),os.readlink("/proc/self/ns/net"),os.environ["USER"],str(home),
                  "timeout","150",java,"-Xmx3g","-Duser.home="+str(home),"-jar",str(jar),str(f),
                  "-version","4.0.1","-tx","n/a","-output",str(out)]
             proc=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=170)

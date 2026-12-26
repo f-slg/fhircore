@@ -1,10 +1,10 @@
 cff-version: 1.2.0
-message: "If you use this development package, please cite it with its exact commit."
+message: "If you use this pre-release candidate, please cite it with its exact commit."
 title: "fhircore: Shared Version and Identity Primitives for FHIR Workflows"
 authors:
   - family-names: Salas Guerrero
     given-names: Ronald Fabricio
     orcid: "https://orcid.org/0000-0001-5077-1522"
-version: "0.0.0.9000"
+version: "0.1.0"
 repository-code: "https://github.com/f-slg/fhircore"
 license: MIT

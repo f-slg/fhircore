@@ -1,90 +1,128 @@
 # fhircore
 
-**Núcleo compartido y versionado para flujos interoperables en R.**
+**Núcleo versionado de metadatos, identidad y trazabilidad para interoperabilidad sanitaria en R.**
 
-[English](README.md) · [Hoja de ruta](ROADMAP.md)
+[Documentación completa (English)](README.md) · [Arquitectura](docs/adr/0001-shared-core.md) · [Inventario de modelos](docs/MODEL-INVENTORY.md) · [Verificación institucional](docs/INSTITUTIONAL-QA.md) · [Seguridad](SECURITY.md)
 
-Previsualización de desarrollo `0.0.0.9000`. No es un servidor FHIR, un
-constructor ni un validador certificado y no tiene relación con el proyecto
-Android OpenSRP FHIR Core.
+Esta documentación describe el candidato de desarrollo `0.0.0.9000`, commit [`05c2a73`](https://github.com/f-slg/fhircore/tree/05c2a73b8d82678a2fbaabf9ca66baee63d4e351), en el [PR #1 en borrador](https://github.com/f-slg/fhircore/pull/1). La revisión inicial de `main` conserva únicamente las primitivas seleccionadas de R4. No se trata de un servidor FHIR, un validador clínico certificado, un constructor general ni un identificador maestro de pacientes.
 
-## Responsabilidades
+## Lugar dentro de la familia FHIR Stack for R
 
-- **fhircore**: contratos de versiones, identificación y referencias, huellas
-  de los bytes originales y reportes de pérdida.
-- **fhirviews**: cliente FHIR y motor de analítica.
-- **fhirbuild**: construcción explícita de recursos y grafos.
-- **fhiretl**: orquestación, extracción, transformación y publicación verificable.
-- **fhirstack**: integración y compatibilidad del conjunto de paquetes.
+| Paquete | Responsabilidad prevista |
+|---|---|
+| **fhircore** | Contratos de versión, catálogos, metadatos de elementos, comparación estructural, claves de identidad y trazabilidad. |
+| [fhirbuild](https://github.com/f-slg/fhirbuild) | Construcción explícita de recursos, grafos y adaptadores de transformación. |
+| [fhirviews](https://github.com/f-slg/fhirviews) | Cliente FHIR, analítica y ViewDefinitions. |
+| [fhiretl](https://github.com/f-slg/fhiretl) | Extracción, transformación, planificación de publicación y recuperación. |
+| [fhirstack](https://github.com/f-slg/fhirstack) | Instalación conjunta, compatibilidad e integración. |
 
-Los demás paquetes todavía no dependen de fhircore. La migración futura
-de las primitivas evitará replicar constructores o evaluadores existentes.
+El núcleo requiere R >= 4.1, `digest` y `jsonlite`, sin depender de los otros paquetes ni de un servidor sanitario. La adopción por parte de los compañeros se realiza progresivamente en ramas de desarrollo; no se presume integración automática entre todas las ramas principales.
 
-## Inicio
+## Instalación reproducible
 
 ```r
 install.packages("remotes")
-remotes::install_github("f-slg/fhircore")
+remotes::install_github(
+  "f-slg/fhircore",
+  ref = "05c2a73b8d82678a2fbaabf9ca66baee63d4e351",
+  upgrade = "never"
+)
 library(fhircore)
 core_versions()
+core_model_capabilities()
 core_capabilities()
-core_identity(list(resourceType = "Patient", id = "synthetic-01"))
-core_reference("Observation/example/_history/2")
-core_provenance('{"value":0.50}', "mapping-v1")
 ```
 
-R4 4.0.1 tiene un conjunto acotado de primitivas. R4B y R5 están planificados.
-R6 6.0.0-snapshot1 (septiembre de 2026) está únicamente en el catálogo,
-sin capacidad de ejecución. Todas las puertas exigen una versión exacta y
-una capacidad implementada.
+La instalación del paquete R no descarga modelos HL7. Para la revisión inicial de primitivas R4, usa el pin `566d1e37f53fc86b8ea52c3c55ab63e4edc7099d`; los nuevos ejemplos requieren el candidato indicado arriba.
 
-Las claves locales no identifican a una persona globalmente. La clasificación
-de referencias no realiza resolución ni verifica perfiles o contenido clínico.
-Las huellas SHA-256 distinguen los bytes de `0.50` y `0.5`; no se
-reconstruyen bytes originales desde una lista de R ni se garantiza anonimato.
+## Inventarios y evidencia
+
+| FHIR | Versión exacta | Recursos concretos | Filas de metadatos |
+|---|---|---:|---:|
+| DSTU1 | `0.0.82` | 49 nombres históricos, no importados | — |
+| DSTU2 | `1.0.2` | 94 | 3.536 |
+| STU3 | `3.0.2` | 117 | 5.260 |
+| R4 | `4.0.1` | 146 | 7.138 |
+| R4B | `4.3.0` | 141 | 7.246 |
+| R5 | `5.0.0` | 158 | 8.896 |
+| R6 experimental | `6.0.0-snapshot1` | 120 | 7.113 |
+| **Total moderno por versión** | | **776** | **39.189** |
+
+Estas cifras son definiciones leídas por edición, no 776 nombres distintos ni 39.189 casos clínicos. R4 contiene 143 candidatos orientados a filas y tres recursos especiales (Binary, Bundle, Parameters). DSTU1 conserva un índice histórico; R6 está fijado a una edición experimental concreta. El índice público de R6 enumera 120 tipos, aunque su texto indica 119; la lista coincide con el paquete observado.
+
+El candidato exacto superó [6/6 trabajos de inventario oficial](https://github.com/f-slg/fhircore/actions/runs/51974683469), [2/2 de comparación estructural](https://github.com/f-slg/fhircore/actions/runs/51974683725) y [3/3 R CMD check](https://github.com/f-slg/fhircore/actions/runs/51974683474). Estas pruebas no acreditan conformidad clínica, validación por perfiles, equivalencia entre versiones ni compatibilidad de construcción en todos los recursos.
+
+## Modelos locales y verificación
 
 ```r
+r4_names <- core_observed_model_catalog("4.0.1")
+table(r4_names$category)
+core_dstu1_catalog()
+```
+
+Para inspeccionar campos, primero adquiere el archivo oficial exacto de forma autorizada, verifica su huella de archivo y procedencia, extráelo de forma segura y fija un manifiesto SHA-256 aprobado. El núcleo solo recibe el directorio plano `package/`; no descarga ni descomprime archivos.
+
+Este ejemplo repite el inventario registrado por CI. Define `FHIRCORE_R4_PACKAGE` con la ruta a tu directorio local, **ya verificado y aprobado**; las huellas observadas permiten reproducir, no autenticar independientemente al editor.
+
+```r
+locks <- read.csv(
+  system.file("extdata", "model-observed-packages.csv",
+              package = "fhircore", mustWork = TRUE),
+  stringsAsFactors = FALSE
+)
+pin <- locks[locks$version == "4.0.1", "manifest_fingerprint"]
+directory <- Sys.getenv("FHIRCORE_R4_PACKAGE")
+stopifnot(dir.exists(directory))
+stopifnot(identical(core_model_manifest(directory)$fingerprint, pin))
+
+inventory <- core_import_models(directory, "4.0.1", pin)
+inventory$counts
+core_assert_model_inventory(inventory,
+                            r4_names$resource_type[!r4_names$abstract])
+
+model <- core_model_open(directory, "4.0.1", pin, max_cached = 2L)
+observation <- core_model_elements(model, "Observation")
+observation$elements[observation$elements$path == "Observation.value[x]",
+                     c("path", "min", "max", "choice", "type_codes")]
+core_model_cache_info(model)
+```
+
+Los metadatos preservan rutas originales, cardinalidades, elecciones, segmentos repetidos, tipos y perfiles de referencia sin deduplicar ni inferir equivalencias. `core_model_diff()`, con dos modelos locales verificados, devuelve cambios, adiciones, ausencias y ambigüedades; no genera conversiones ni pruebas de pérdida real. El [README completo](README.md#compare-exact-releases) muestra el ejemplo R4–R5.
+
+## Identidad, referencias y trazabilidad
+
+```r
+p <- list(resourceType = "Patient", id = "123",
+          meta = list(versionId = "1"))
+ledger <- core_scoped_identity_ledger(
+  list(p, p, p), c("siteA", "siteA", "siteB")
+)
+ledger[, c("logical_key", "version_key",
+           "repeated_known_resource_version",
+           "cross_source_local_ambiguity")]
+
+core_scoped_reference("Patient/123/_history/1", "siteA")
+core_wire_fingerprint('{"value":0.50}') !=
+  core_wire_fingerprint('{"value":0.5}')
+
 report <- core_loss_report("Patient.id", "copied", "preserved")
 core_assert_no_reported_loss(report)
 ```
 
-Los reportes de pérdidas reciben caminos de esquema, códigos de máquina y
-estados explícitos. La ausencia de pérdidas reportadas no demuestra que una
-transformación sea correcta ni completa.
+La clave conserva origen, versión FHIR, tipo/id e historial cuando existe, sin comparar identificadores de negocio ni fusionar personas. El historial desconocido queda como `NA`; las referencias absolutas o lógicas no se resuelven ni reciben claves ficticias. Las primitivas originales de referencia se limitan a R4; el registro de identidad léxico admite los catálogos modernos. El registro de contratos de transformación solo contiene metadatos, no ejecuta mapeos.
 
-Consulta la [decisión de arquitectura](docs/adr/0001-shared-core.md) para
-la adopción futura del núcleo Rust/ER7 compartido. La suite inicial está
-deliberadamente limitada; el estado de las pruebas se debe comprobar en CI.
+## Seguridad y límites
 
-### Verificación institucional en desarrollo
+Los modelos locales se leen con límites de archivo y cantidad, selección plana, comprobaciones de enlaces simbólicos y huellas exactas; se distingue la representación de análisis JSON de los bytes originales (incluido un posible BOM UTF-8 histórico). La caché local está acotada y cada definición vuelve a comprobarse por huella. Estas protecciones no sustituyen aislamiento del entorno ni autenticación independiente de los artefactos.
 
-El registro distingue versiones y artefactos exactos de HL7 v2, CDA R2.0,
-interacciones V3 NE2008 y FHIR. Los contratos de transformación son solo
-metadatos; no ejecutan conversiones. El índice de identidad detecta claves
-repetidas dentro de un ámbito sin fusionar personas, y la verificación de
-tipo de referencia es léxica, no resolución. Pruebas sintéticas reproducibles
-de 1.000, 10.000 y 100.000 (manual, acotada); no contienen datos reales ni
-acreditan validación clínica o conformidad institucional. Consulte
-[el plan de verificación](docs/INSTITUTIONAL-QA.md).
+Los hashes y las claves no anonimizan datos. No uses pacientes reales en pruebas públicas, ejemplos ni informes de errores. No se redistribuyen los paquetes completos de modelos HL7; utiliza las fuentes oficiales conforme a sus términos. La [documentación extensa en inglés](README.md#security-and-reproducibility) incluye reproducción, límites concretos y enlaces de CI.
 
-### Modelos FHIR versionados
+Licencia del software: [MIT](LICENSE.md). Consulta [CITATION.cff](CITATION.cff), [CONTRIBUTING.md](CONTRIBUTING.md) y [ROADMAP.md](ROADMAP.md).
 
-Inventario local de StructureDefinition por versión exacta: DSTU2, STU3,
-R4, R4B, R5 y R6 snapshot1 experimental; DSTU1 tiene un índice histórico
-Profile en lugar de importar definiciones modernas. R4 distingue 143 recursos
-orientados a filas de Bundle, Parameters y Binary (146 tipos concretos), sin
-confundir inventario con compatibilidad de construcción o validación clínica.
-La importación de los seis paquetes oficiales se ejecutó en CI; el catálogo de tipos y hashes observados se conserva por separado de las pruebas sintéticas. [Plan de modelos](docs/MODEL-INVENTORY.md).
+En esta rama se prepara una posible primera versión `0.1.0`; las referencias a `0.0.0.9000` corresponden al candidato previamente verificado. No se ha enviado nada a CRAN. Consulta [preflight](cran-comments.md). HL7 y FHIR son marcas registradas de Health Level Seven International; su mención no constituye respaldo institucional.
 
-### Identidades multisistema
+## Candidato integrado propuesto 0.1.0 (no publicado)
 
-El registro de identidad conserva origen confiable, versión FHIR exacta,
-recurso e historial cuando existe. Detecta repeticiones y ambigüedad sin
-fusionar pacientes. Las referencias locales y contenidas conservan su ámbito;
-las referencias absolutas y lógicas no se resuelven. No es un MPI clínico ni
-un algoritmo de equivalencia entre personas.
+La [rama de integración](https://github.com/f-slg/fhircore/tree/qa/integrated-core-release) reúne el preflight exacto [a93e042](https://github.com/f-slg/fhircore/tree/a93e04227ff6086804ff158f37e9ba713858b098) y el [candidato de metadatos de tipos de datos de las seis versiones](https://github.com/f-slg/fhircore/tree/970ca940f6e3b1ba58de8722de98bbb8967b83da). Debe instalarse mediante el commit exacto que se revise; los ejemplos anteriores de instalación corresponden a revisiones históricas. No implica compatibilidad automática con los demás paquetes ni envío a CRAN.
 
-`core_model_diff()` compara metadatos estructurales de dos definiciones base
-verificadas: rutas, cardinalidades, elecciones, tipos y segmentos repetidos.
-Mantiene la ambigüedad sin inferir renombres, equivalencia clínica o pérdida
-real de datos en una transformación.
+La [auditoría exacta](https://github.com/f-slg/fhircore/actions/runs/51990499620) observó 351 definiciones base por edición y 2.963 filas: DSTU2 33/271, STU3 53/437, R4 61/523, R4B 63/525, R5 69/584 y R6 snapshot1 experimental 72/623. Incluye tipos primitivos/complejos y abstractos. DSTU2 conserva clasificación histórica explícita, no equivalencias inferidas. DSTU1 continúa siendo solo índice histórico. Con un modelo local fijado por manifiesto, `core_model_datatypes(h)` y `core_model_datatype_elements(h, "HumanName")` inspeccionan los metadatos base; no evalúan valores, invariantes, perfiles clínicos ni terminología. No se distribuyen archivos completos de modelos HL7.

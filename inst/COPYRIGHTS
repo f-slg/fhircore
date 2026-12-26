@@ -1,0 +1,30 @@
+Package source and original documentation:
+Copyright (c) 2026 Ronald Fabricio Salas Guerrero. MIT license; see LICENSE.
+
+Model metadata attribution:
+The historical resource- and base-datatype identifiers in R/models.R and the recorded
+type names, edition identifiers and classifications in
+inst/extdata/model-observed.csv are derived from the public FHIR
+specification published by Health Level Seven International. The
+archive/manifest fingerprints and audit counts in
+inst/extdata/model-observed-packages.csv are independently measured
+reproducibility metadata. The package does not redistribute official
+StructureDefinition JSON documents, clinical records, model archives,
+terminology databases, or HL7 logos.
+
+FHIR specification license and release sources (CC0 1.0):
+https://hl7.org/fhir/DSTU1/license.html
+https://hl7.org/fhir/DSTU2/license.html
+https://hl7.org/fhir/STU3/license.html
+https://hl7.org/fhir/R4/license.html
+https://hl7.org/fhir/R4B/license.html
+https://hl7.org/fhir/R5/license.html
+https://hl7.org/fhir/6.0.0-snapshot1/license.html
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The software license does not grant rights in third-party intellectual
+property present in user-acquired model files or clinical terminologies.
+HL7 and FHIR are registered trademarks of Health Level Seven
+International. Mention of these standards does not constitute HL7
+approval or endorsement. Trademark clearance for product branding is
+separate from the specification's CC0 license.

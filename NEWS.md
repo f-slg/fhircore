@@ -1,12 +1,20 @@
-# fhircore 0.0.0.9000
+# fhircore 0.1.0
 
-- Add exact specification registry and R4-only capability gates.
-- Add local identity and bounded reference classification.
-- Add exact wire-byte SHA-256 fingerprints, a provenance contract and
-  metadata-only transformation loss reports.
-- Document version-specific model and Rust ER7 migration acceptance gates.
+Proposed first release; not yet submitted or published.
 
-- Draft institutional contract coverage: source-standard registry (HL7 v2,
-  CDA R2.0, scoped V3 interactions, FHIR), non-executable transform
-  contracts, scoped duplicate identity flags, lexical reference type checks
-  and deterministic generated stress tests.
+* Exact model edition inventory: a legacy DSTU1 index and metadata
+  observed from six modern FHIR packages, including an experimental
+  explicitly pinned R6 snapshot.
+* Exact base datatype metadata across DSTU2, STU3, R4, R4B, R5 and
+  the experimental R6 snapshot, using the same bounded, pinned reader as
+  resource element metadata. Historical DSTU2 base types are explicitly
+  classified; constrained aliases are not guessed.
+* Offline, manifest-verified model import and bounded local element
+  metadata access; exact structural comparisons with ambiguous groups
+  retained.
+* Selected R4 lexical identity and reference primitives; source- and
+  release-scoped identity/history keys without patient matching.
+* Byte-preserving SHA-256 fingerprints, source contract metadata and
+  explicit loss ledgers without executing transformations.
+* Synthetic offline tests, with separate official archive checks in
+  development CI. No clinical or production conformance claims.

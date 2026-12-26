@@ -1,0 +1,104 @@
+name: Integrated core release preflight (offline, no submission)
+on:
+  push:
+    branches: ['qa/integrated-core-release']
+    paths: ['DESCRIPTION','NAMESPACE','LICENSE','NEWS.md','.Rbuildignore','R/**','man/**','tests/**','inst/**','tools/integrated_release_smoke.R','.github/workflows/integrated-core-release.yaml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {r: devel, model: true}
+          - {r: '4.1.3', model: false}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FHIRCORE_STRESS_N: "1000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.r }}
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          needs: check
+          cache: 'false'
+      - name: Offline bounded source build
+        run: |
+          set -euo pipefail
+          R --version | head -1
+          sudo unshare --net -- runuser -u "$(id -un)" -- env \
+            PATH="$PATH" R_LIBS_USER="${R_LIBS_USER:-}" R CMD build .
+          test -s fhircore_0.1.0.tar.gz
+          echo "Offline source build: PASS"
+      - name: Verify actual source archive size, digest and exclusions
+        shell: Rscript {0}
+        run: |
+          tarball <- "fhircore_0.1.0.tar.gz"
+          files <- utils::untar(tarball,list=TRUE)
+          stopifnot(file.info(tarball)$size<=5*1024^2,
+            !any(grepl("(^|/)(tools|docs|\\.github)(/|$)",files)),
+            !any(grepl("(?i)\\.(tgz|tar\\.gz|zip|xsd|json)$",files,perl=TRUE)),
+            all(c("fhircore/inst/extdata/model-observed.csv",
+                  "fhircore/inst/extdata/model-observed-packages.csv",
+                  "fhircore/inst/COPYRIGHTS",
+                  "fhircore/tests/testthat/test-datatype-models.R") %in% files))
+          cat("Source tarball bytes:",file.info(tarball)$size,"\n")
+          cat("Source tarball SHA-256:",digest::digest(file=tarball,algo="sha256"),"\n")
+          cat("Archive gate: PASS; no model archives/schemas, tools/docs/CI directories; installed synthetic datatype tests included.\n")
+      - name: Offline installed package test suite
+        run: |
+          set -euo pipefail
+          lib="$RUNNER_TEMP/fhircore-integrated-lib"
+          mkdir "$lib"
+          sudo unshare --net -- runuser -u "$(id -un)" -- env \
+            PATH="$PATH" R_LIBS_USER="${R_LIBS_USER:-}" R CMD INSTALL --install-tests -l "$lib" fhircore_0.1.0.tar.gz
+          sudo unshare --net -- runuser -u "$(id -un)" -- env \
+            PATH="$PATH" R_LIBS_USER="$lib:${R_LIBS_USER:-}" FHIRCORE_STRESS_N=1000 \
+            Rscript -e 'library(fhircore); library(testthat); stopifnot(as.character(packageVersion("fhircore"))=="0.1.0"); p <- system.file("tests","testthat",package="fhircore",mustWork=TRUE); testthat::test_dir(p,stop_on_failure=TRUE); cat("Offline installed integrated fixtures: PASS\n")'
+          echo "INTEGRATED_LIB=$lib" >> "$GITHUB_ENV"
+      - name: Offline CRAN-mode source check (remote incoming explicitly disabled)
+        run: |
+          set -euo pipefail
+          status=0
+          sudo unshare --net -- runuser -u "$(id -un)" -- env \
+            PATH="$PATH" R_LIBS_USER="${R_LIBS_USER:-}" FHIRCORE_STRESS_N=1000 \
+            _R_CHECK_CRAN_INCOMING_REMOTE_=false \
+            R CMD check --as-cran --no-manual fhircore_0.1.0.tar.gz || status=$?
+          if test -f fhircore.Rcheck/00check.log; then
+            tail -40 fhircore.Rcheck/00check.log
+          fi
+          test "$status" -eq 0
+          grep -Eq '^Status: (OK|[0-9]+ NOTES?)$' fhircore.Rcheck/00check.log
+          echo "Offline CRAN-mode check: PASS (remote incoming explicitly disabled)"
+      - name: Separate opt-in exact R4 archive acquisition for development regression only
+        if: matrix.model
+        run: |
+          python3 - <<'PY'
+          import os,pathlib,sys
+          sys.path.insert(0,"tools")
+          from model_inventory import download_exact,load_pins
+          pins,observed=load_pins()
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"integrated-model-fixture"
+          model=download_exact("4.0.1",root,pins,observed,False)
+          (root/"package.tgz").unlink()
+          with open(os.environ["GITHUB_ENV"],"a") as f:
+              f.write(f"EXACT_R4_DIRECTORY={model}\n")
+          PY
+      - name: Exact R4 resource identity and datatype regression (offline installed tarball)
+        if: matrix.model
+        run: |
+          set -euo pipefail
+          sudo unshare --net -- runuser -u "$(id -un)" -- env \
+            PATH="$PATH" R_LIBS_USER="$INTEGRATED_LIB:${R_LIBS_USER:-}" \
+            Rscript tools/integrated_release_smoke.R "$EXACT_R4_DIRECTORY"
+          sudo unshare --net -- runuser -u "$(id -un)" -- env \
+            PATH="$PATH" R_LIBS_USER="$INTEGRATED_LIB:${R_LIBS_USER:-}" \
+            Rscript tools/datatype_model_audit.R 4.0.1 "$EXACT_R4_DIRECTORY"
+          rm -rf "$(dirname "$EXACT_R4_DIRECTORY")"

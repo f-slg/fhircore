@@ -7,3 +7,8 @@
 ^CITATION\.cff$
 ^docs$
 ^tools$
+^README\.md$
+^cran-comments\.md$
+^\.gitignore$
+^fhircore\.Rcheck$
+^fhircore_[0-9.]+\.tar\.gz$

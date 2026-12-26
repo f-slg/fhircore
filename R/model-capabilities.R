@@ -26,10 +26,12 @@ core_model_capabilities <- function() {
   out$evidence[(is_catalog | is_elements) & !legacy] <-
     "https://github.com/f-slg/fhircore/actions/runs/51970815092"
   datatype <- out$capability == "base_datatype_introspection"
-  modern <- out$version %in% c("4.0.1","5.0.0")
+  modern <- out$version %in% c("1.0.2","3.0.2","4.0.1","4.3.0","5.0.0","6.0.0-snapshot1")
   out$available[datatype & modern] <- TRUE
   out$status[datatype & modern] <- "pinned_local_base_datatype_metadata_only"
-  out$status[datatype & !modern] <- "unavailable_through_datatype_gate"
+  out$status[datatype & !modern] <- "unavailable_legacy_profile"
+  out$status[datatype & out$version=="1.0.2"] <- "historical_identifiable_base_datatype_metadata_only"
+  out$status[datatype & experimental] <- "experimental_pinned_local_base_datatype_metadata_only"
   primitive <- out$capability %in% c("identity","reference")
   r4 <- out$version == "4.0.1"
   out$available[primitive & r4] <- TRUE

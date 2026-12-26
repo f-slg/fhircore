@@ -2,7 +2,8 @@
 core_model_capabilities <- function() {
   v <- core_versions()
   capabilities <- c("model_catalog", "base_element_introspection",
-    "identity", "reference", "construction", "view_validation",
+    "identity", "reference", "scoped_identity_ledger", "scoped_reference",
+    "construction", "view_validation",
     "clinical_profile_validation", "conversion")
   out <- expand.grid(version = v$version, capability = capabilities,
                      stringsAsFactors = FALSE)
@@ -31,8 +32,18 @@ core_model_capabilities <- function() {
   out$status[primitive & !r4] <- "not_available_through_primitive_gate"
   out$evidence[primitive & r4] <-
     "https://github.com/f-slg/fhircore/actions/runs/51970815101"
-  out$scope <- ifelse(is_catalog, "resource_type_inventory_only",
+  scoped <- out$capability == "scoped_identity_ledger"
+  scoped_ref <- out$capability == "scoped_reference"
+  out$available[scoped & !legacy] <- TRUE
+  out$status[scoped & !legacy] <- "scoped_lexical_catalog_metadata_only"
+  out$status[scoped & experimental] <- "experimental_scoped_lexical_catalog_metadata_only"
+  out$status[scoped & legacy] <- "unavailable_legacy_profile"
+  out$available[scoped_ref & r4] <- TRUE
+  out$status[scoped_ref & r4] <- "R4_scoped_candidate_unresolved_only"
+  out$status[scoped_ref & !r4] <- "not_available_through_primitive_gate"
+  out$scope <- ifelse(scoped | scoped_ref, "metadata_keys_no_resolution_or_matching",
+    ifelse(is_catalog, "resource_type_inventory_only",
     ifelse(is_elements, "local_exact_package_base_element_metadata_only",
-      ifelse(primitive, "lexical_primitives_only", "no_operation_implemented")))
+      ifelse(primitive, "lexical_primitives_only", "no_operation_implemented"))))
   out
 }

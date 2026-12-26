@@ -127,3 +127,12 @@ StructureDefinitions with a pinned byte manifest, separating abstract models
 and 143 R4 row-resource candidates from Bundle, Parameters and Binary.
 These are inventory contracts, not downstream support claims. Official archive discovery imported the six exact package versions; the observed concrete and abstract type catalogs and hash evidence are bundled separately from synthetic fixture tests. See
 [model inventory](docs/MODEL-INVENTORY.md).
+
+### Institutional identity scope
+
+`core_scoped_identity_ledger()` retains opaque trusted source scope, exact
+FHIR release, local resource key and optional history; flags repeat and
+ambiguity without matching patients or dropping rows. `core_scoped_reference()`
+produces R4 scoped unresolved candidates and requires exact container history
+for stable contained keys. Absolute and logical identifiers remain unresolved.
+See [institutional QA](docs/INSTITUTIONAL-QA.md).

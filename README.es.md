@@ -75,3 +75,11 @@ Profile en lugar de importar definiciones modernas. R4 distingue 143 recursos
 orientados a filas de Bundle, Parameters y Binary (146 tipos concretos), sin
 confundir inventario con compatibilidad de construcción o validación clínica.
 La importación de los seis paquetes oficiales se ejecutó en CI; el catálogo de tipos y hashes observados se conserva por separado de las pruebas sintéticas. [Plan de modelos](docs/MODEL-INVENTORY.md).
+
+### Identidades multisistema
+
+El registro de identidad conserva origen confiable, versión FHIR exacta,
+recurso e historial cuando existe. Detecta repeticiones y ambigüedad sin
+fusionar pacientes. Las referencias locales y contenidas conservan su ámbito;
+las referencias absolutas y lógicas no se resuelven. No es un MPI clínico ni
+un algoritmo de equivalencia entre personas.

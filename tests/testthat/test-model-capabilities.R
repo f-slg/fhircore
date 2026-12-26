@@ -19,3 +19,13 @@ test_that("catalog and introspection layers do not imply primitive or clinical s
   expect_error(core_require_version("6.0.0-snapshot1","profile_validation"),
                "capability_unavailable")
 })
+
+test_that("scoped ledger metadata is separate from original primitive operations", {
+  x <- core_model_capabilities()
+  scoped <- x[x$capability == "scoped_identity_ledger", ]
+  expect_false(scoped$available[scoped$version == "0.0.82"])
+  expect_true(all(scoped$available[scoped$version != "0.0.82"]))
+  expect_match(scoped$status[scoped$version == "6.0.0-snapshot1"], "experimental")
+  expect_identical(x$version[x$capability == "scoped_reference" & x$available], "4.0.1")
+  expect_false(any(x$available[x$capability == "clinical_profile_validation"]))
+})

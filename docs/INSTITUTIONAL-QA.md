@@ -66,3 +66,38 @@ Metadata, hashes, scope labels and lexical identifiers can still be personal or
 linkable data. Do not log raw payloads or claim anonymization. Test diagnostics
 are deliberately fixed error codes. Reject free-form loss-report values;
 restricted field-name grammar is not a redaction algorithm.
+
+## Source-scoped identity contract
+
+Two hospitals can both have a Patient/123; resource versionId "1" can also
+repeat across systems and across FHIR releases. Never use a bare local id
+as a patient-matching key. The scoped ledger names exact source namespace,
+FHIR specification release, resource type/id, and optional resource history
+version. Every row is retained, with flags for repeated logical identity,
+repeated known history, unknown-history ambiguity, cross-source local-id
+ambiguity, and cross-release local-id ambiguity. Different sources and
+releases produce distinct keys. Repeated logical identities can represent
+normal resource history; repeated known version keys can represent replay.
+Neither proves clinical identity or establishes a duplicate patient.
+Overlapping business identifiers are deliberately not examined or returned.
+
+`core_scoped_identity_ledger()` checks lexical identity and exact concrete
+type membership in the observed model catalogs (six modern releases; R6
+experimental). This cross-release metadata ledger does not make the
+original R4-only identity primitive available for other releases.
+`core_scoped_reference()` remains R4-only. Relative candidates are scoped
+to the source and exact release; historical references include the explicit
+resource version. Contained candidate keys require the exact owning
+container history; missing history or context is explicit and unresolved.
+Absolute, URN, logical identifier and display-only references are not given
+a guessed local key or resolved. No matching, network or server writes.
+
+The source namespace must come from an authorized, stable ingestion
+configuration. It is not inferred from identifiers, URLs, patient names or
+untrusted payload metadata. Source labels, local ids, history versions and
+candidate keys may be personal or linkable information. Do not log or
+export real-data ledgers without authorization, encryption, minimization,
+and a separately approved identity governance policy. No patient
+equivalence flag is ever true. Synthetic tests cover two hospitals,
+same/different history versions and exact FHIR releases, overlapping
+business identifiers, source/contained distinctions and 1,001 generated rows.

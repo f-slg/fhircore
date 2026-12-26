@@ -6,7 +6,7 @@
   Makes explicit the difference between a historical or observed catalog,
   base StructureDefinition element introspection, partial lexical R4
   primitives, resource construction, view validation, clinical profile
-  validation and conversion.
+  validation, conversion and scoped identity/reference metadata.
 }
 \value{
   A data frame with exact version, capability, available flag, scoped status,

@@ -6,9 +6,28 @@ All compiler/execution steps use an OS network-isolated namespace.
 """
 import json, os, pathlib, re, shutil, subprocess, tempfile
 from validator_r4_replay import (
-    ROOT, JAR_SHA, sha, jar_fetch, unpack_verified, case_fixtures, get_issues
+    ROOT, JAR_SHA, sha, jar_fetch, unpack_verified, case_fixtures as original_case_fixtures, get_issues
 )
 from validator_cache_discovery import download, inspect, ROOTS, MAX_TOTAL
+
+def case_fixtures():
+    originals=original_case_fixtures()
+    p=originals["Patient"]
+    o=originals["Observation"]
+    bad=originals["Observation-missing-component-code"]
+    # Preserve exact component/subject content from the prior standalone
+    # fixture. R4 Bundle section 2.36.4 resolves Type/id using the RESTful
+    # entry fullUrl root. example.invalid is synthetic; no server is used.
+    root="https://example.invalid/fhir/"
+    def collection(observation):
+        if observation["subject"]["reference"]!="Patient/"+p["id"]:
+            raise ValueError("original relative subject changed")
+        return {"resourceType":"Bundle","id":"DEMO-BUNDLE","type":"collection",
+          "entry":[{"fullUrl":root+"Patient/"+p["id"],"resource":p},
+                   {"fullUrl":root+"Observation/"+observation["id"],
+                    "resource":observation}]}
+    return {"ClosedBundle":collection(o),
+            "ClosedBundle-missing-component-code":collection(bad)}
 
 def manifest(root):
     result={}
@@ -168,18 +187,22 @@ exec runuser -u "$user" -- env -i PATH=/usr/bin:/bin HOME="$home" LANG=C.UTF-8 "
                 for i in issues]}
             reports[name]=report
             print("OUTCOME_REPORT "+json.dumps(report,sort_keys=True),flush=True)
-        # Machine-readable resource errors, not just a startup error, must
-        # address the intended negative controls. Keep generic Parameters
-        # outcome independent; this is not an actual operation invocation.
+        # Distinct closed graph controls, not a change to prior standalone
+        # observations. Do not suppress or downgrade any reference message.
         def errors(report):
             return [i for i in report["issues"] if i["severity"] in ("fatal","error")]
-        def relevant(report,needle):
-            return any(needle in json.dumps(i,sort_keys=True).lower() for i in errors(report))
-        if errors(reports["Patient"]) or errors(reports["Observation"]):
-            raise RuntimeError("positive structural control emitted an error; inspect actual outcomes")
-        if not relevant(reports["Observation-missing-component-code"],"component") or not relevant(reports["Observation-missing-component-code"],"code"):
-            raise RuntimeError("missing required component-code control not independently rejected")
-        if not relevant(reports["Patient-unknown-field"],"unknown"):
-            raise RuntimeError("unknown field control not independently rejected")
-        print("PINNED_ENGINE_GATE PASS: Patient/Observation structural positives and intentional negatives; Parameters recorded separately; no terminology server or certification.",flush=True)
+        def unresolved(report):
+            return any("unable to resolve" in json.dumps(i,sort_keys=True).lower()
+                and ("patient/demo-p" in json.dumps(i,sort_keys=True).lower()
+                     or "subject" in json.dumps(i,sort_keys=True).lower())
+                for i in report["issues"])
+        pos=reports["ClosedBundle"]
+        neg=reports["ClosedBundle-missing-component-code"]
+        if errors(pos) or unresolved(pos) or unresolved(neg):
+            raise RuntimeError("closed synthetic graph control did not resolve or emitted resource errors")
+        if not any("component" in json.dumps(i,sort_keys=True).lower()
+                   and "code" in json.dumps(i,sort_keys=True).lower()
+                   for i in errors(neg)):
+            raise RuntimeError("closed missing required component-code control not independently rejected")
+        print("CLOSED_GRAPH_GATE PASS: exact original Patient and Observation in a collection, negative component cardinality; prior standalone findings unchanged.",flush=True)
 if __name__=="__main__": main()

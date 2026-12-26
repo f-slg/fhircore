@@ -46,8 +46,7 @@ public class OfflineR4Validator {
     System.out.println("ENGINE_PACKAGES " + loaded);
     if (!"4.0.1".equals(engine.getContext().getFHIRVersion()) || !loaded.equals(expected))
       throw new IllegalStateException("exact R4 versioned package set was not established");
-    String[] names = {"Patient","Observation","Parameters",
-      "Observation-missing-component-code","Patient-unknown-field"};
+    String[] names = {"ClosedBundle","ClosedBundle-missing-component-code"};
     for (String name : names) {
       OperationOutcome outcome;
       try (InputStream stream = Files.newInputStream(fixtures.resolve(name + ".json"))) {

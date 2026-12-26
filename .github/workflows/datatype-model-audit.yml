@@ -24,7 +24,7 @@ jobs:
           needs: check
       - name: Check package and synthetic regression
         run: Rscript -e 'rcmdcheck::rcmdcheck(args="--no-manual",error_on="warning")'
-      - name: Exact pinned official R4/R5 definitions
+      - name: Exact pinned R4/R5 definitions and metadata diagnostics
         run: |
           R CMD INSTALL .
           python3 tools/datatype_model_audit.py

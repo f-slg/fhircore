@@ -1,5 +1,6 @@
 """Audit exact official model package versions; archive hashes are not assumed."""
 import argparse
+import csv
 import hashlib
 import json
 import os
@@ -64,9 +65,14 @@ def main():
          not isinstance(v,str) or not re.fullmatch(r"[a-f0-9]{64}",v)
          for k,v in pins.items()):
         raise ValueError("invalid archive hash pins")
+    observed_file = pathlib.Path(__file__).resolve().parents[1] / "inst/extdata/model-observed-packages.csv"
+    with observed_file.open(newline="") as source:
+        observed = {row["version"]: row["archive_sha256"] for row in csv.DictReader(source)}
     pin = pins.get(args.version)
     if args.strict and not pin:
         raise ValueError("manual replay requires an independently approved archive SHA-256")
+    pin_source = "independently_supplied" if pin else "observed_discovery"
+    pin = pin or observed.get(args.version)
     package = PACKAGES[args.version]
     url = f"https://packages2.fhir.org/packages/{package}/{args.version}"
     with tempfile.TemporaryDirectory(prefix="fhir-models-") as work:
@@ -84,7 +90,7 @@ def main():
         with archive.open("rb") as source:
             sha = hashlib.file_digest(source, "sha256").hexdigest()
         print(f"{package}#{args.version} archive_sha256={sha} "
-              f"pin={'verified' if pin == sha else 'discovery_only'}", flush=True)
+              f"pin={pin_source if pin == sha else 'mismatch_or_discovery'}", flush=True)
         if pin and pin != sha:
             raise ValueError("archive hash mismatch")
         extract_selected(archive, output)

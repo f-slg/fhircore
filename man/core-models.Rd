@@ -4,6 +4,7 @@
 \alias{core_import_models}
 \alias{core_assert_model_inventory}
 \alias{core_dstu1_catalog}
+\alias{core_observed_model_catalog}
 \title{Offline inventory of versioned FHIR definitions}
 \usage{
 core_model_releases()
@@ -12,6 +13,7 @@ core_import_models(directory, version, expected_manifest,
                    require_r4_count = TRUE)
 core_assert_model_inventory(catalog, expected_types)
 core_dstu1_catalog()
+core_observed_model_catalog(version)
 }
 \arguments{
   \item{directory}{Local, already extracted flat package directory containing
@@ -32,7 +34,9 @@ core_dstu1_catalog()
   DSTU1 is a historical index, not a StructureDefinition import.
 }
 \value{
-  Release and legacy lookups return data frames. Manifest and import
+  Release and legacy lookups return data frames. The observed model catalog
+returns archived type-name evidence from a version-pinned discovery run;
+it is not the actual schema or a validator. Manifest and import
   functions return lists containing metadata, hashes and catalog rows.
   The assertion checks exact concrete type membership and returns TRUE
   invisibly or raises an error.

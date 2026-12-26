@@ -65,8 +65,64 @@ Manual replay requires an independently approved JSON map of exact versions
 to archive SHA-256 hashes. Download or schema mismatch must be treated as
 pending or failed, never as successful import. R6 is a pinned snapshot only.
 
-The registry listings are verified; actual imports are pending successful
-runner results. The official package artifacts are not bundled or fetched on
+The registry listings and six actual imports are verified by the discovery run
+[51968849718](https://github.com/f-slg/fhircore/actions/runs/51968849718),
+including one retry for the transient R4B DNS failure. This is discovery
+provenance, not independently authenticated publisher signing. The official package artifacts are not bundled or fetched on
 installation. The strictest promotion gate is independent set comparison and
 cross-package validation of resource-specific construction/views, followed by
 independent HL7 profile and clinical validation.
+
+## Observed exact inventories (2026-12-26)
+
+| Release | Concrete | Row-resource candidates | Special payloads | Abstract |
+|---|---:|---:|---:|---:|
+| DSTU1 0.0.82 | 49 historical entries | not classified | Binary annotated | not imported |
+| DSTU2 1.0.2 | 94 | 91 | 3 | 2 |
+| STU3 3.0.2 | 117 | 114 | 3 | 2 |
+| R4 4.0.1 | 146 | 143 | 3 | 2 |
+| R4B 4.3.0 | 141 | 138 | 3 | 2 |
+| R5 5.0.0 | 158 | 155 | 3 | 4 |
+| R6 snapshot1 | 120 | 117 | 3 | 4 |
+
+[Concrete and abstract type names](../inst/extdata/model-observed.csv) and
+[observed archive and byte-manifest hashes with job IDs](../inst/extdata/model-observed-packages.csv)
+are committed as factual evidence; no full schemas are bundled. Subsequent CI
+replays use the observed archive hash and exact catalog set/classification;
+manual strict mode takes independent pins. `core_observed_model_catalog()`
+returns this recorded evidence, not schemas.
+
+Cross-check method: compare the extracted concrete identifiers with the
+linked type names in HL7's release resource-index pages:
+[DSTU2](https://hl7.org/fhir/DSTU2/resourcelist.html),
+[STU3](https://hl7.org/fhir/STU3/resourcelist.html),
+[R4](https://hl7.org/fhir/R4/resourcelist.html),
+[R4B](https://hl7.org/fhir/R4B/resourcelist.html),
+[R5](https://hl7.org/fhir/R5/resourcelist.html),
+[R6 snapshot1](https://hl7.org/fhir/6.0.0-snapshot1/resourcelist.html).
+Names found in separate index sections count once; exclude heading labels and
+abstract bases. DSTU2 index omits Account, separately confirmed in the exact
+release [Account resource](https://hl7.org/fhir/DSTU2/account.html). STU3
+Measure, MeasureReport, TestReport and TestScript and R4B ResearchDefinition,
+ResearchElementDefinition were confirmed in the full index sections. R4 and
+R5 concrete sets match the enumerated links. R6 page prose reports 119
+resources but its categorized list enumerates 120 unique names; these 120
+match the archive exactly, with no missing or extra concrete identifier.
+This records the discrepancy, not a correction to HL7. Resource,
+DomainResource, CanonicalResource and MetadataResource are abstract in
+R5/R6 and are not counted as concrete.
+
+### Adjacent version-set differences
+These are name-set differences, not evidence that names correspond semantically.
+An absent name may have moved to another package, been renamed, or been removed.
+
+- **1.0.2 → 3.0.2** added (30): ActivityDefinition, AdverseEvent, CapabilityStatement, CareTeam, ChargeItem, CodeSystem, CompartmentDefinition, Consent, DeviceRequest, Endpoint, ExpansionProfile, GraphDefinition, GuidanceResponse, ImagingManifest, Library, Linkage, Measure, MeasureReport, MedicationRequest, MessageDefinition, PlanDefinition, PractitionerRole, RequestGroup, ResearchStudy, ResearchSubject, Sequence, ServiceDefinition, StructureMap, Task, TestReport; absent in later set (7): Conformance, DeviceUseRequest, DiagnosticOrder, ImagingObjectSelection, MedicationOrder, Order, OrderResponse.
+
+- **3.0.2 → 4.0.1** added (42): BiologicallyDerivedProduct, BodyStructure, CatalogEntry, ChargeItemDefinition, CoverageEligibilityRequest, CoverageEligibilityResponse, DeviceDefinition, EffectEvidenceSynthesis, EventDefinition, Evidence, EvidenceVariable, ExampleScenario, ImmunizationEvaluation, InsurancePlan, Invoice, MedicationKnowledge, MedicinalProduct, MedicinalProductAuthorization, MedicinalProductContraindication, MedicinalProductIndication, MedicinalProductIngredient, MedicinalProductInteraction, MedicinalProductManufactured, MedicinalProductPackaged, MedicinalProductPharmaceutical, MedicinalProductUndesirableEffect, MolecularSequence, ObservationDefinition, OrganizationAffiliation, ResearchDefinition, ResearchElementDefinition, RiskEvidenceSynthesis, ServiceRequest, SpecimenDefinition, SubstanceNucleicAcid, SubstancePolymer, SubstanceProtein, SubstanceReferenceInformation, SubstanceSourceMaterial, SubstanceSpecification, TerminologyCapabilities, VerificationResult; absent in later set (13): BodySite, DataElement, DeviceComponent, EligibilityRequest, EligibilityResponse, ExpansionProfile, ImagingManifest, ProcedureRequest, ProcessRequest, ProcessResponse, ReferralRequest, Sequence, ServiceDefinition.
+
+- **4.0.1 → 4.3.0** added (13): AdministrableProductDefinition, Citation, ClinicalUseDefinition, EvidenceReport, Ingredient, ManufacturedItemDefinition, MedicinalProductDefinition, NutritionProduct, PackagedProductDefinition, RegulatedAuthorization, SubscriptionStatus, SubscriptionTopic, SubstanceDefinition; absent in later set (18): EffectEvidenceSynthesis, MedicinalProduct, MedicinalProductAuthorization, MedicinalProductContraindication, MedicinalProductIndication, MedicinalProductIngredient, MedicinalProductInteraction, MedicinalProductManufactured, MedicinalProductPackaged, MedicinalProductPharmaceutical, MedicinalProductUndesirableEffect, RiskEvidenceSynthesis, SubstanceNucleicAcid, SubstancePolymer, SubstanceProtein, SubstanceReferenceInformation, SubstanceSourceMaterial, SubstanceSpecification.
+
+- **4.3.0 → 5.0.0** added (24): ActorDefinition, ArtifactAssessment, BiologicallyDerivedProductDispense, ConditionDefinition, DeviceAssociation, DeviceDispense, DeviceUsage, EncounterHistory, FormularyItem, GenomicStudy, ImagingSelection, InventoryItem, InventoryReport, NutritionIntake, Permission, RequestOrchestration, Requirements, SubstanceNucleicAcid, SubstancePolymer, SubstanceProtein, SubstanceReferenceInformation, SubstanceSourceMaterial, TestPlan, Transport; absent in later set (7): CatalogEntry, DeviceUseStatement, DocumentManifest, Media, RequestGroup, ResearchDefinition, ResearchElementDefinition.
+
+- **5.0.0 → 6.0.0-snapshot1** added (1): DeviceAlert; absent in later set (39): BiologicallyDerivedProductDispense, ChargeItem, ChargeItemDefinition, Citation, ClinicalImpression, ConditionDefinition, Contract, DeviceDispense, DeviceUsage, EncounterHistory, EnrollmentRequest, EnrollmentResponse, EvidenceReport, FormularyItem, GenomicStudy, GraphDefinition, ImmunizationEvaluation, ImmunizationRecommendation, InsurancePlan, InventoryItem, InventoryReport, Invoice, Linkage, MedicationKnowledge, MolecularSequence, Permission, StructureMap, SubstanceNucleicAcid, SubstancePolymer, SubstanceProtein, SubstanceReferenceInformation, SubstanceSourceMaterial, SupplyDelivery, SupplyRequest, TestPlan, TestReport, TestScript, Transport, VerificationResult.
+

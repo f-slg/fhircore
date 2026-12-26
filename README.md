@@ -125,6 +125,5 @@ for deterministic 1k/10k/100k workloads and outstanding evidence.
 and R6 snapshot1. `core_import_models()` reads trusted local exact-package
 StructureDefinitions with a pinned byte manifest, separating abstract models
 and 143 R4 row-resource candidates from Bundle, Parameters and Binary.
-These are inventory contracts, not downstream support claims. Official archive
-verification is tracked separately from synthetic fixture tests. See
+These are inventory contracts, not downstream support claims. Official archive discovery imported the six exact package versions; the observed concrete and abstract type catalogs and hash evidence are bundled separately from synthetic fixture tests. See
 [model inventory](docs/MODEL-INVENTORY.md).

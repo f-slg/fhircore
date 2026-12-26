@@ -202,3 +202,21 @@ core_dstu1_catalog <- function() {
              source = "https://hl7.org/fhir/DSTU1/resourcelist.html",
              stringsAsFactors = FALSE)
 }
+
+core_observed_model_catalog <- function(version) {
+  if (!.core_scalar_string(version)) .core_stop("fhircore_invalid_model_contract")
+  if (version == "0.0.82") return(core_dstu1_catalog())
+  r <- core_model_releases()
+  if (!(version %in% r$version)) .core_stop("fhircore_unknown_or_unpinned_version")
+  file <- system.file("extdata", "model-observed.csv", package = "fhircore",
+                      mustWork = TRUE)
+  x <- utils::read.csv(file, stringsAsFactors = FALSE)
+  x <- x[x$version == version, , drop = FALSE]
+  if (!nrow(x)) .core_stop("fhircore_missing_observed_inventory")
+  x$evidence <- "official_archive_discovery_and_index_crosscheck"
+  x$construction_support <- "unverified"
+  x$view_validation <- "unverified"
+  x$clinical_profile_validation <- FALSE
+  rownames(x) <- NULL
+  x
+}

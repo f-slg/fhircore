@@ -12,7 +12,7 @@
     x <- list(resourceType = "StructureDefinition", id = type,
               url = paste0("http://hl7.org/fhir/StructureDefinition/", type),
               publisher = "Health Level Seven International (FHIR Infrastructure)",
-              fhirVersion = version, kind = "resource", abstract = type == "Resource",
+              fhirVersion = version, kind = "resource", abstract = type %in% c("Resource", "DomainResource"),
               snapshot = list(element = list(list(path = type))))
     if (version != "1.0.2") {
       x$type <- type
@@ -115,4 +115,20 @@ test_that("synthetic full count and cross-version type sets are checked", {
   expect_identical(setdiff(B$catalog$resource_type,A$catalog$resource_type),
                    "CapabilityStatement")
   expect_false(identical(A$manifest_fingerprint,B$manifest_fingerprint))
+})
+
+test_that("bundled official discovery catalogs retain exact observed classes", {
+  count <- c("1.0.2" = 94L, "3.0.2" = 117L, "4.0.1" = 146L,
+             "4.3.0" = 141L, "5.0.0" = 158L, "6.0.0-snapshot1" = 120L)
+  for (v in names(count)) {
+    x <- core_observed_model_catalog(v)
+    expect_equal(sum(!x$abstract), unname(count[v]))
+    expect_false(anyDuplicated(x$resource_type) > 0L)
+    expect_false(any(x$clinical_profile_validation))
+  }
+  x <- core_observed_model_catalog("4.0.1")
+  expect_identical(x$resource_type[x$category == "special_payload"],
+                   c("Binary","Bundle","Parameters"))
+  expect_equal(sum(x$category == "row_resource"),143L)
+  expect_error(core_observed_model_catalog("R6"), "unknown_or_unpinned")
 })

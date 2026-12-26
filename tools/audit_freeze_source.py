@@ -5,7 +5,7 @@ import csv,hashlib,pathlib,re,sys,tarfile,json,gzip,io
 def sha(path):
     with path.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
 manifest=pathlib.Path("manifest.csv")
-expected={"fhirviews":{"version":"0.6.0","sha":"364106e780db7719f5d8e84be09b21ceddd60be9"},"fhircore":{"version":"0.1.0","sha":"af19c2e66c9910ada47d05b273dc464cea5b518f"},"fhirbuild":{"version":"0.2.0","sha":"5daf912fe55df48e7f20b7c8cda103540d83495c"},"fhiretl":{"version":"0.2.0","sha":"28c54a7c30345c650e18927e180d521fd59e1a1d"},"fhirstack":{"version":"0.1.0","sha":"f3a2cb3afd8204b61999b916b98fcfbd6674ae20"}}
+expected={"fhirviews":{"version":"0.6.0","sha":"364106e780db7719f5d8e84be09b21ceddd60be9"},"fhircore":{"version":"0.1.0","sha":"af19c2e66c9910ada47d05b273dc464cea5b518f"},"fhirbuild":{"version":"0.2.0","sha":"5daf912fe55df48e7f20b7c8cda103540d83495c"},"fhiretl":{"version":"0.2.0","sha":"c64693403fb1b0ef24b8477452f0848738b9a37e"},"fhirstack":{"version":"0.1.0","sha":"ff680e2f21cb4a786686018bcb8afc6644953da2"}}
 def audit(path,pkg,version,commit):
     if expected[pkg]!={"version":version,"sha":commit}: raise ValueError("unexpected pin")
     if path.stat().st_size>25*1024**2: raise ValueError("source tar size")
@@ -59,11 +59,11 @@ def audit(path,pkg,version,commit):
 if sys.argv[1]=="--verify-all":
     rows=list(csv.DictReader(manifest.open()))
     if len(rows)!=5 or set(r["package"] for r in rows)!=set(expected): raise ValueError("manifest set")
-    if {p.name for p in pathlib.Path(".").iterdir()}!={r["filename"] for r in rows}|{"manifest.csv","smoke-results.txt"}: raise ValueError("unexpected artifact contents")
+    if {p.name for p in pathlib.Path(".").iterdir()}!={r["filename"] for r in rows}|{"manifest.csv"}: raise ValueError("unexpected artifact contents")
     for r in rows:
         p=pathlib.Path(r["filename"])
         if int(r["bytes"])!=p.stat().st_size or r["sha256"]!=sha(p): raise ValueError("tarball changed")
-    print("FREEZE_ARTIFACT_AUDIT PASS: five source tarballs, manifest, smoke results only")
+    print("FREEZE_ARTIFACT_AUDIT PASS: five source tarballs and manifest only")
 else:
     path,pkg,version,commit=sys.argv[1:]
     audit(pathlib.Path(path),pkg,version,commit)

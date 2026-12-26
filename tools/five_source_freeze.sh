@@ -24,16 +24,16 @@ R CMD build "$root/sources/fhirbuild"
 python3 "$root/tools/audit_freeze_source.py" "fhirbuild_0.2.0.tar.gz" fhirbuild 0.2.0 5daf912fe55df48e7f20b7c8cda103540d83495c
 R CMD INSTALL --library="$root/freeze-library" "fhirbuild_0.2.0.tar.gz"
 Rscript --vanilla -e 'a<-commandArgs(TRUE); d<-packageDescription(a[1],lib.loc=a[3]); stopifnot(identical(d$Version,a[2]),is.null(d$RemoteSha),is.null(d$RemoteType)); cat("ORDINARY_INSTALL",a[1],d$Version,"no RemoteSha/RemoteType\n")' fhirbuild 0.2.0 "$root/freeze-library"
-test "$(git -C "$root/sources/fhiretl" rev-parse HEAD)" = "28c54a7c30345c650e18927e180d521fd59e1a1d"
+test "$(git -C "$root/sources/fhiretl" rev-parse HEAD)" = "c64693403fb1b0ef24b8477452f0848738b9a37e"
 Rscript --vanilla -e 'a<-commandArgs(TRUE); d<-read.dcf(file.path(a[1],"DESCRIPTION")); stopifnot(d[1,"Package"]==a[2], d[1,"Version"]==a[3], !"RemoteSha" %in% colnames(d))' "$root/sources/fhiretl" fhiretl 0.2.0
 R CMD build "$root/sources/fhiretl"
-python3 "$root/tools/audit_freeze_source.py" "fhiretl_0.2.0.tar.gz" fhiretl 0.2.0 28c54a7c30345c650e18927e180d521fd59e1a1d
+python3 "$root/tools/audit_freeze_source.py" "fhiretl_0.2.0.tar.gz" fhiretl 0.2.0 c64693403fb1b0ef24b8477452f0848738b9a37e
 R CMD INSTALL --library="$root/freeze-library" "fhiretl_0.2.0.tar.gz"
 Rscript --vanilla -e 'a<-commandArgs(TRUE); d<-packageDescription(a[1],lib.loc=a[3]); stopifnot(identical(d$Version,a[2]),is.null(d$RemoteSha),is.null(d$RemoteType)); cat("ORDINARY_INSTALL",a[1],d$Version,"no RemoteSha/RemoteType\n")' fhiretl 0.2.0 "$root/freeze-library"
-test "$(git -C "$root/sources/fhirstack" rev-parse HEAD)" = "f3a2cb3afd8204b61999b916b98fcfbd6674ae20"
+test "$(git -C "$root/sources/fhirstack" rev-parse HEAD)" = "ff680e2f21cb4a786686018bcb8afc6644953da2"
 Rscript --vanilla -e 'a<-commandArgs(TRUE); d<-read.dcf(file.path(a[1],"DESCRIPTION")); stopifnot(d[1,"Package"]==a[2], d[1,"Version"]==a[3], !"RemoteSha" %in% colnames(d))' "$root/sources/fhirstack" fhirstack 0.1.0
 R CMD build "$root/sources/fhirstack"
-python3 "$root/tools/audit_freeze_source.py" "fhirstack_0.1.0.tar.gz" fhirstack 0.1.0 f3a2cb3afd8204b61999b916b98fcfbd6674ae20
+python3 "$root/tools/audit_freeze_source.py" "fhirstack_0.1.0.tar.gz" fhirstack 0.1.0 ff680e2f21cb4a786686018bcb8afc6644953da2
 R CMD INSTALL --library="$root/freeze-library" "fhirstack_0.1.0.tar.gz"
 Rscript --vanilla -e 'a<-commandArgs(TRUE); d<-packageDescription(a[1],lib.loc=a[3]); stopifnot(identical(d$Version,a[2]),is.null(d$RemoteSha),is.null(d$RemoteType)); cat("ORDINARY_INSTALL",a[1],d$Version,"no RemoteSha/RemoteType\n")' fhirstack 0.1.0 "$root/freeze-library"
 Rscript --vanilla "$root/tools/five_source_smoke.R"

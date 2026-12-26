@@ -1,7 +1,7 @@
-name: Freeze five exact ordinary R source tarballs (no submission)
+name: FINAL five exact stable R source tarballs (no submission)
 on:
   push:
-    branches: [qa/five-source-freeze-no-submission]
+    branches: [qa/final-five-source-freeze-no-submission]
     paths: ['.github/workflows/five-source-freeze.yml']
   workflow_dispatch:
 permissions:
@@ -35,13 +35,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: f-slg/fhiretl
-          ref: 28c54a7c30345c650e18927e180d521fd59e1a1d
+          ref: c64693403fb1b0ef24b8477452f0848738b9a37e
           path: sources/fhiretl
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: f-slg/fhirstack
-          ref: f3a2cb3afd8204b61999b916b98fcfbd6674ae20
+          ref: ff680e2f21cb4a786686018bcb8afc6644953da2
           path: sources/fhirstack
           persist-credentials: false
       - uses: r-lib/actions/setup-pandoc@v2
@@ -54,6 +54,18 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev libnode-dev libxml2-dev
           Rscript -e 'install.packages(c("cli","httr2","jsonlite","rlang","V8","digest","DBI","RSQLite","knitr","rmarkdown","testthat","xml2")); stopifnot(all(vapply(c("cli","httr2","jsonlite","rlang","V8","digest","DBI","RSQLite","knitr","rmarkdown","testthat","xml2"), requireNamespace, logical(1), quietly=TRUE)))'
+      - name: Stage exact public R4 and R5 model metadata outside build
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/final-models/R4" "$RUNNER_TEMP/final-models/R5"
+          for row in "4.0.1:R4:hl7.fhir.r4.core:b090bf929e1f665cf2c91583720849695bc38d2892a7c5037c56cb00817fb091" "5.0.0:R5:hl7.fhir.r5.core:74b27cd1bfce9e80eaceac431edf230b0945a443564fbf5512f82e5fa50a80d4"; do
+            IFS=: read -r version label name sha <<< "$row"
+            archive="$RUNNER_TEMP/final-models/$label.tgz"
+            curl -fsSL --max-time 120 --max-filesize 104857600 --proto '=https' --proto-redir '=https' -H 'FHIR-Package-Download: tarball' "https://packages2.fhir.org/packages/$name/$version" -o "$archive"
+            printf '%s  %s\n' "$sha" "$archive" | sha256sum -c -
+            PYTHONPATH="$PWD/sources/fhircore/tools" python3 -c 'import pathlib,sys;from model_inventory import extract_selected;extract_selected(pathlib.Path(sys.argv[1]),pathlib.Path(sys.argv[2]))' "$archive" "$RUNNER_TEMP/final-models/$label"
+            rm "$archive"
+          done
       # Only exact generated R vignette.rds metadata is permitted in tar audit.
       - name: Build and install exact ordinary sources offline
         run: |
@@ -68,11 +80,11 @@ jobs:
             echo "Verified isolated build/install/QA namespace: loopback only, no routes"
             shift
             user="$1"; shift
-            exec runuser -u "$user" -- env PATH="$1" HOME="$2" R_LIBS_USER="$3" LANG=C.UTF-8 TZ=UTC _R_CHECK_CRAN_INCOMING_REMOTE_=false bash "$4/tools/five_source_freeze.sh" "$4"
-          ' _ "$host" "$USER" "$PATH" "$HOME" "${R_LIBS_USER:-}" "$root"
+            exec runuser -u "$user" -- env PATH="$1" HOME="$2" R_LIBS_USER="$3" LANG=C.UTF-8 TZ=UTC _R_CHECK_CRAN_INCOMING_REMOTE_=false FHIRSTACK_RELEASE_MODEL_R4="$5/R4" FHIRSTACK_RELEASE_MODEL_R5="$5/R5" bash "$4/tools/five_source_freeze.sh" "$4"
+          ' _ "$host" "$USER" "$PATH" "$HOME" "${R_LIBS_USER:-}" "$root" "$RUNNER_TEMP/final-models"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: exact-five-source-tarballs-not-submitted
+          name: final-five-stable-source-tarballs-not-submitted
           path: freeze-output/
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 14

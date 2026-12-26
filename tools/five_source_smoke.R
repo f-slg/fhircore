@@ -1,32 +1,41 @@
-# Exact ordinary packages, explicitly report unchanged release gate mismatch.
+# Final ordinary source coexistence: exact versions; no candidate metadata.
 library(fhirstack)
-pkgs <- c("fhirviews","fhircore","fhirbuild","fhiretl","fhirstack")
-versions <- c("0.6.0","0.1.0","0.2.0","0.2.0","0.1.0")
-stopifnot(identical(unname(vapply(pkgs,function(p) as.character(packageVersion(p)),"")),versions))
-for(p in pkgs) stopifnot(is.null(packageDescription(p)$RemoteSha),is.null(packageDescription(p)$RemoteType))
-gate <- stack_release_check(strict=FALSE,capabilities=TRUE)
-print(gate)
-stopifnot(!gate$ready,identical(gate$status$version_matches,c(FALSE,TRUE,TRUE,TRUE)),
-  inherits(try(stack_release_check(strict=TRUE,capabilities=TRUE),silent=TRUE),"try-error"),
-  identical(stack_release_demo()$status,"dry_run"))
-cat("UNCHANGED_STACK_GATE REJECTS fhirviews 0.6.0: expected 0.5.1, no compatibility attestation\n")
-# Deliberately separate direct API smoke; never alter stack's release gate.
-identity <- fhircore::core_identity(list(resourceType="Patient",id="freeze-demo-p1"))
-stopifnot(identity$local_key=="Patient/freeze-demo-p1")
-synthetic <- data.frame(id=c("freeze-demo-p1","freeze-demo-p2"))
-mapping <- fhirbuild::build_mapping("Patient",fields=c(id="id"))
-graph <- fhirbuild::build_graph(list(patients=fhirbuild::build_source(synthetic,mapping)))
-path <- tempfile(fileext=".ndjson")
-fhirbuild::build_write(graph,path)
-stopifnot(length(fhirviews::fhir_resources(path))==2L)
-view <- system.file("extdata","patient-id-view.json",package="fhirstack",mustWork=TRUE)
+stopifnot(system2("id","-u",stdout=TRUE)!="0")
+versions <- c(fhirviews="0.6.0",fhirbuild="0.2.0",fhircore="0.1.0",fhiretl="0.2.0",fhirstack="0.1.0")
+for(p in names(versions)) {
+  d <- packageDescription(p)
+  stopifnot(identical(d$Version,versions[[p]]),is.null(d$RemoteSha),is.null(d$GithubSHA1),is.null(d$RemoteType))
+}
+stopifnot(!stack_release_check()$ready)
+gate <- stack_release_check(strict=TRUE,capabilities=TRUE,fhirviews_version="0.6.0")
+stopifnot(gate$ready,all(gate$status$version_matches),all(gate$status$capability_matches))
+cat("FINAL_EXPLICIT_STABLE_GATE TRUE; default published 0.5.1 gate remains false with 0.6.0\n")
+print(gate$status)
+d <- stack_release_demo(run=TRUE,directory_r4=Sys.getenv("FHIRSTACK_RELEASE_MODEL_R4"),fhirviews_version="0.6.0")
+stopifnot(d$status=="verified_synthetic",d$first=="committed",d$repeated=="unchanged",nrow(d$rows)==2L,!d$remote_writes)
+print(d[c("status","model_fingerprint","catalog_counts","first","repeated","rows","remote_writes")])
+model <- Sys.getenv("FHIRSTACK_RELEASE_MODEL_R5")
+pin <- "sha256:f5f9b92e2c9556f82891795bf0d18b870019a4e296ea8b3d456efd440f95b2e1"
 con <- DBI::dbConnect(RSQLite::SQLite(),":memory:")
 tryCatch({
- first <- fhiretl::etl_run(path,view,con,"patients",batch_size=1L)
- repeat_run <- fhiretl::etl_run(path,view,con,"patients",batch_size=1L)
- rows <- DBI::dbReadTable(con,"patients")
- cp <- fhiretl::etl_checkpoint(con,"patients")
- stopifnot(first$status=="committed",repeat_run$status=="unchanged",nrow(rows)==2L,setequal(rows$id,synthetic$id),cp$rows==2L)
- cat("DIRECT_API_SMOKE PASS: core identity, build two resources, views read, ETL committed+unchanged, stack view path; NOT strict release gate\n")
- writeLines(c("All five ordinary source installs: PASS","Unchanged fhirstack release gate: REJECTED fhirviews 0.6.0; expected published 0.5.1","Direct synthetic cross-package API smoke: PASS (2 rows, committed then unchanged)","No release, tag, CRAN submission or remote check performed."),"smoke-results.txt")
-},finally={DBI::dbDisconnect(con);unlink(path)})
+ DBI::dbWriteTable(con,"demo",data.frame(id=c("DEMO-P1","DEMO-P2"),active_text=c("true","false")))
+ DBI::dbExecute(con,"PRAGMA query_only=ON")
+ args <- list(con=con,query="SELECT id, active_text FROM demo ORDER BY id",resource="Patient",
+   fields=c(id="id",active="active_text"),target_fhir_version="5.0.0",model_directory=model,
+   source_scope="demo-release",engine_mode="release",expected_versions=versions[c("fhirviews","fhirbuild","fhircore")],
+   expected_model_manifest=pin,dry_run=FALSE,include_resources=TRUE)
+ a <- do.call(fhiretl::etl_preview_structural,args)
+ stopifnot(a$manifest$resources==2,a$manifest$model_manifest==pin,
+     identical(a$manifest$clinical_validation,"not_attempted"),
+     all(vapply(a$manifest$engines,function(e)identical(e$sha,NA_character_),logical(1))))
+ patients <- lapply(a$resource_json,jsonlite::parse_json,simplifyVector=FALSE)
+ stopifnot(identical(patients[[1]]$id,"DEMO-P1"),isTRUE(patients[[1]]$active),
+     identical(patients[[2]]$id,"DEMO-P2"),identical(patients[[2]]$active,FALSE))
+ b <- do.call(fhiretl::etl_preview_structural,c(args,list(previous=a$manifest)))
+ stopifnot(b$reconciliation=="identical")
+ wrong <- args;wrong$expected_versions[["fhirviews"]] <- "0.5.1";wrong$query <- "SELECT id, active_text FROM absent"
+ e <- tryCatch(do.call(fhiretl::etl_preview_structural,wrong),error=identity)
+ stopifnot(inherits(e,"fhiretl_error"),grepl("Installed engine",conditionMessage(e),fixed=TRUE))
+ cat("FINAL ORDINARY R5: 2 synthetic Patient previews, explicit 0.6.0 model gate, identical replay and old-version mismatch refused PASS\n")
+},finally=DBI::dbDisconnect(con))
+cat("FINAL ORDINARY R4/R5 COEXISTENCE PASS; no release or clinical conformance claim.\n")

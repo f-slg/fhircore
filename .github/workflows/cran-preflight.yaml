@@ -1,0 +1,99 @@
+name: CRAN preflight (no submission)
+on:
+  push:
+    branches: ['preflight/cran-fhircore-0.1.0']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, r: devel, offline: true}
+          - {os: ubuntu-latest, r: release, offline: false}
+          - {os: windows-latest, r: release, offline: false}
+          - {os: macos-latest, r: release, offline: false}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      FHIRCORE_STRESS_N: "1000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.r }}
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          needs: check
+          cache: 'false'
+      - name: Build source tarball and verify package contents
+        shell: Rscript {0}
+        run: |
+          stopifnot(system2(Sys.which("R"), c("CMD", "build", ".")) == 0L)
+          tarball <- "fhircore_0.1.0.tar.gz"
+          stopifnot(file.exists(tarball))
+          files <- utils::untar(tarball, list = TRUE)
+          stopifnot(file.info(tarball)$size <= 5 * 1024^2,
+            !any(grepl("(^|/)(tools|docs|.github)(/|$)", files)),
+            !any(grepl("(?i)\\.(tgz|tar\\.gz|zip|xsd|json)$", files, perl = TRUE)),
+            all(c("fhircore/inst/extdata/model-observed.csv",
+                  "fhircore/inst/extdata/model-observed-packages.csv",
+                  "fhircore/inst/COPYRIGHTS") %in% files))
+          cat("R version:", R.version.string, "\n")
+          cat("Source tarball bytes:", file.info(tarball)$size, "\n")
+          cat("Source tarball SHA-256:", digest::digest(file = tarball, algo = "sha256"), "\n")
+          cat("Archive content gate: PASS. No official model archives/schemas, GitHub workflows, tools or docs included.\n")
+          print(tools::md5sum(tarball))
+      - name: Installed synthetic fixtures with network namespace disabled
+        if: matrix.offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          lib="$RUNNER_TEMP/fhircore-offline-library"
+          mkdir -p "$lib"
+          R CMD INSTALL --install-tests -l "$lib" fhircore_0.1.0.tar.gz
+          # The check is outside the package and runs as the normal runner user.
+          # Network namespace has no host network interface or external route.
+          sudo unshare --net -- runuser -u "$(id -un)" -- env \
+            PATH="$PATH" R_LIBS_USER="$lib:${R_LIBS_USER:-}" FHIRCORE_STRESS_N=1000 \
+            Rscript -e 'library(fhircore); library(testthat); p <- system.file("tests", "testthat", package="fhircore", mustWork=TRUE); testthat::test_dir(p, stop_on_failure=TRUE); cat("Offline installed fixtures: PASS\n")'
+      - name: CRAN-mode check of actual tarball
+        shell: Rscript {0}
+        run: |
+          status <- system2(Sys.which("R"), c("CMD", "check", "--as-cran",
+                    "--no-manual", "fhircore_0.1.0.tar.gz"))
+          log <- "fhircore.Rcheck/00check.log"
+          if (file.exists(log)) print(tail(readLines(log, warn = FALSE), 40L))
+          if (status != 0L) stop("R CMD check --as-cran returned non-zero status")
+  name-index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read official package-name indices only (not submission)
+        shell: bash
+        run: |
+          set -euo pipefail
+          working=$(mktemp -d)
+          trap 'rm -rf "$working"' EXIT
+          check_index() {
+            local repo="$1"
+            curl --fail --silent --show-error --location --max-time 50 "$repo/PACKAGES.gz" -o "$working/packages.gz"
+            gzip -dc "$working/packages.gz" > "$working/packages"
+            if grep -Eiq '^Package: fhircore[[:space:]]*$' "$working/packages"; then
+              echo "Name conflict in $repo"; return 1
+            fi
+            echo "No case-insensitive exact fhircore name in $repo"
+          }
+          check_index https://cran.r-project.org/src/contrib
+          curl --fail --silent --show-error --location --max-time 50 https://cran.r-project.org/src/contrib/Archive/ -o "$working/cran-archive"
+          if grep -Fiq 'href="fhircore/' "$working/cran-archive"; then echo "Archived CRAN name conflict"; exit 1; fi
+          echo "No exact fhircore directory in CRAN archive index"
+          for release in release devel; do
+            for category in bioc data/annotation data/experiment; do
+              check_index "https://bioconductor.org/packages/$release/$category/src/contrib"
+            done
+          done
+          echo "Repository index name screen complete; not a name reservation or trademark clearance."

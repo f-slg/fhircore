@@ -118,3 +118,5 @@ Los modelos locales se leen con límites de archivo y cantidad, selección plana
 Los hashes y las claves no anonimizan datos. No uses pacientes reales en pruebas públicas, ejemplos ni informes de errores. No se redistribuyen los paquetes completos de modelos HL7; utiliza las fuentes oficiales conforme a sus términos. La [documentación extensa en inglés](README.md#security-and-reproducibility) incluye reproducción, límites concretos y enlaces de CI.
 
 Licencia del software: [MIT](LICENSE.md). Consulta [CITATION.cff](CITATION.cff), [CONTRIBUTING.md](CONTRIBUTING.md) y [ROADMAP.md](ROADMAP.md).
+
+En esta rama se prepara una posible primera versión `0.1.0`; las referencias a `0.0.0.9000` corresponden al candidato previamente verificado. No se ha enviado nada a CRAN. Consulta [preflight](cran-comments.md). HL7 y FHIR son marcas registradas de Health Level Seven International; su mención no constituye respaldo institucional.

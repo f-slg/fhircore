@@ -10,7 +10,7 @@
 
 `fhircore` is the independent foundation layer of the FHIR Stack for R. It separates the identity of a resource, the exact model edition and the provenance of transformation inputs from application-specific construction, analytics and transport.
 
-> **Development edition `0.0.0.9000`.** This README describes the verified candidate commit [`05c2a73`](https://github.com/f-slg/fhircore/tree/05c2a73b8d82678a2fbaabf9ca66baee63d4e351) in draft PR [#1](https://github.com/f-slg/fhircore/pull/1). The published repository's initial `main` contains the smaller R4 primitive package; the candidate's model and scoped-identity APIs are not in that initial revision. Neither is a certified validator, FHIR server, clinical patient-matching system, resource constructor or general version converter.
+> **Preflight edition `0.1.0` (not published).** The model APIs documented here were verified in candidate commit [`05c2a73`](https://github.com/f-slg/fhircore/tree/05c2a73b8d82678a2fbaabf9ca66baee63d4e351) in draft PR [#1](https://github.com/f-slg/fhircore/pull/1). The published repository's initial `main` contains the smaller R4 primitive package; the candidate's model and scoped-identity APIs are not in that initial revision. This preflight is not a certified validator, FHIR server, clinical patient-matching system, resource constructor or general version converter.
 
 ## Contents
 
@@ -304,8 +304,10 @@ The source registry identifies selected exact HL7 v2 ER7 editions, CDA R2.0, spe
 - Do not submit real clinical data in examples, logs or public issues. SHA-256 and lexical IDs are not anonymization. Protect approved model artifacts, input metadata, identity scopes and loss ledgers under the institution's access/retention policies.
 - Verify actual model and R dependency pins with release-specific CI links. No large workflow artifacts or complete HL7 schemas are distributed with this package. Obtain official specifications and models under their applicable terms.
 
-To reproduce package checks, use an isolated checkout at the candidate pin and run `R CMD build .` followed by `R CMD check --no-manual fhircore_0.0.0.9000.tar.gz` with dependencies installed. The separate official archive [inventory workflow](.github/workflows/model-inventory.yaml) and [structural-diff workflow](.github/workflows/model-diff.yaml) document the auditable archive replay and exact-model verification. The [institutional QA plan](docs/INSTITUTIONAL-QA.md) records generated stress cases and outstanding gates.
+To reproduce package checks, use an isolated checkout at the candidate pin and run `R CMD build .` followed by `R CMD check --no-manual fhircore_0.1.0.tar.gz` with dependencies installed. The separate official archive [inventory workflow](.github/workflows/model-inventory.yaml) and [structural-diff workflow](.github/workflows/model-diff.yaml) document the auditable archive replay and exact-model verification. The [institutional QA plan](docs/INSTITUTIONAL-QA.md) records generated stress cases and outstanding gates.
 
 ## Contribute
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md), [SECURITY.md](SECURITY.md) and [CITATION.cff](CITATION.cff). Report reproducible issues with exact R/package/model versions, synthetic input and redacted error output. The package is distributed under the [MIT license](LICENSE.md); HL7 specifications/model artifacts remain subject to their own licensing terms. This R package is unrelated to the Android OpenSRP FHIR Core project.
+
+Proposed first-release [preflight checklist](cran-comments.md): trademark/name/maintainer review remains required; no CRAN submission is implied. HL7 and FHIR are registered trademarks of Health Level Seven International; use does not constitute endorsement.

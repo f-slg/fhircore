@@ -27,10 +27,10 @@
 test_that("base datatype metadata shares model pin and bounded reader",{
  d <- .datatype_fixture("4.0.1")
  on.exit(unlink(d,recursive=TRUE))
- make <- function(name,kind="complex-type",abstract=FALSE,derivation="specialization") {
+ make <- function(name,kind="complex-type",abstract=FALSE,derivation="specialization",publisher="HL7 FHIR Standard") {
   x <- list(resourceType="StructureDefinition",id=name,type=name,
     url=paste0("http://hl7.org/fhir/StructureDefinition/",name),
-    publisher="HL7 International",fhirVersion="4.0.1",kind=kind,
+    publisher=publisher,fhirVersion="4.0.1",kind=kind,
     abstract=abstract,derivation=derivation,
     snapshot=list(element=list(list(path=name,min=0L,max="*"),
       list(path=paste0(name,".value[x]"),min=0L,max="1",
@@ -63,6 +63,8 @@ test_that("base datatype metadata shares model pin and bounded reader",{
  x <- jsonlite::read_json(p);x$snapshot$element[[2]]$max <- "*"
  jsonlite::write_json(x,p,auto_unbox=TRUE)
  expect_error(core_model_datatype_elements(h,"Identifier"),"digest_mismatch")
+ make("Untrusted",publisher="Unrelated Publisher")
+ expect_error(core_model_open(d,"4.0.1",core_model_manifest(d)$fingerprint,require_r4_count=FALSE),"invalid_base_datatype_metadata")
  old <- .datatype_fixture("3.0.2")
  on.exit(unlink(old,recursive=TRUE),add=TRUE)
  old_h <- core_model_open(old,"3.0.2",core_model_manifest(old)$fingerprint)

@@ -19,9 +19,10 @@ def case_fixtures():
     # fixture. R4 Bundle section 2.36.4 resolves Type/id using the RESTful
     # entry fullUrl root. example.invalid is synthetic; no server is used.
     root="https://example.invalid/fhir/"
-    def collection(observation):
-        if observation["subject"]["reference"]!="Patient/"+p["id"]:
-            raise ValueError("original relative subject changed")
+    def collection(observation, expected_subject=None):
+        expected_subject="Patient/"+p["id"] if expected_subject is None else expected_subject
+        if observation["subject"]["reference"]!=expected_subject:
+            raise ValueError("explicit expected relative subject changed")
         return {"resourceType":"Bundle","id":"DEMO-BUNDLE","type":"collection",
           "entry":[{"fullUrl":root+"Patient/"+p["id"],"resource":p},
                    {"fullUrl":root+"Observation/"+observation["id"],
@@ -30,7 +31,7 @@ def case_fixtures():
     dangling["subject"]["reference"]="Patient/DEMO-MISSING"
     return {"ClosedBundle":collection(o),
             "ClosedBundle-missing-component-code":collection(bad),
-            "ClosedBundle-dangling-reference":collection(dangling)}
+            "ClosedBundle-dangling-reference":collection(dangling,"Patient/DEMO-MISSING")}
 
 def manifest(root):
     result={}

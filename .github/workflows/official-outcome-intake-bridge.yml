@@ -44,5 +44,6 @@ jobs:
           test "$(git -C qa-core-source rev-parse HEAD)" = af19c2e66c9910ada47d05b273dc464cea5b518f
           test "$(git -C qa-build-source rev-parse HEAD)" = 3fbfc6d461e644f196fdaf40fd7b5631dece1b7f
           R CMD INSTALL qa-views-source qa-core-source qa-build-source
+      # Explicit dangling negative is separate from exact prior closed controls.
       - name: Exact prior closed fixture replay and actual R intake (no egress)
         run: python3 tools/validator_r4_outcome_intake_bridge.py

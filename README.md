@@ -304,7 +304,7 @@ The source registry identifies selected exact HL7 v2 ER7 editions, CDA R2.0, spe
 - Do not submit real clinical data in examples, logs or public issues. SHA-256 and lexical IDs are not anonymization. Protect approved model artifacts, input metadata, identity scopes and loss ledgers under the institution's access/retention policies.
 - Verify actual model and R dependency pins with release-specific CI links. No large workflow artifacts or complete HL7 schemas are distributed with this package. Obtain official specifications and models under their applicable terms.
 
-To reproduce package checks, use an isolated checkout at the candidate pin and run `R CMD build .` followed by `R CMD check --no-manual fhircore_0.1.0.tar.gz` with dependencies installed. The separate official archive [inventory workflow](.github/workflows/model-inventory.yaml) and [structural-diff workflow](.github/workflows/model-diff.yaml) document the auditable archive replay and exact-model verification. The [institutional QA plan](docs/INSTITUTIONAL-QA.md) records generated stress cases and outstanding gates.
+To reproduce package checks, use an isolated checkout at the tested preflight pin [`a93e042`](https://github.com/f-slg/fhircore/tree/a93e04227ff6086804ff158f37e9ba713858b098) and run `R CMD build .` followed by `R CMD check --as-cran --no-manual fhircore_0.1.0.tar.gz` with dependencies installed. The separate official archive [inventory workflow](.github/workflows/model-inventory.yaml) and [structural-diff workflow](.github/workflows/model-diff.yaml) document the auditable archive replay and exact-model verification. The [institutional QA plan](docs/INSTITUTIONAL-QA.md) records generated stress cases and outstanding gates.
 
 ## Contribute
 

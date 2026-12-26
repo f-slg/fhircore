@@ -1,0 +1,82 @@
+name: CRAN PDF manual preflight (no submission)
+on:
+  push:
+    branches: ['preflight/cran-fhircore-0.1.0']
+    paths: ['.github/workflows/cran-manual.yaml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  manual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FHIRCORE_STRESS_N: "1000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: devel
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          needs: check
+          cache: 'false'
+      - name: Detect PDF renderer
+        id: tex
+        shell: bash
+        run: |
+          if command -v pdflatex >/dev/null; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+      # The official r-lib action installs a pinned approximately 54 MB TinyTeX-1
+      # Linux build, not the full TeX Live distribution.
+      - uses: r-lib/actions/setup-tinytex@1e03434f9fdf4224c0fdecbfa86c12cc9505979a
+        if: steps.tex.outputs.present == 'false'
+        timeout-minutes: 5
+        env:
+          TINYTEX_INSTALLER: TinyTeX-1
+          TINYTEX_VERSION: '2026.12'
+      - name: Build source in an isolated network namespace
+        shell: bash
+        run: |
+          set -euo pipefail
+          pdflatex --version | head -1
+          sudo unshare --net -- runuser -u "$(id -un)" -- env \
+            PATH="$PATH" R_LIBS_USER="${R_LIBS_USER:-}" R CMD build .
+          test -f fhircore_0.1.0.tar.gz
+          sha256sum fhircore_0.1.0.tar.gz
+          stat -c 'Source tarball bytes: %s' fhircore_0.1.0.tar.gz
+          tar -tzf fhircore_0.1.0.tar.gz | tee "$RUNNER_TEMP/fhircore-files.txt"
+          if grep -E '(^|/)(tools|docs|\.github)(/|$)|\.(tgz|tar\.gz|zip|xsd|json)$' "$RUNNER_TEMP/fhircore-files.txt"; then
+            echo "Unexpected archive content"; exit 1
+          fi
+          echo "Offline source build and archive content gate: PASS"
+      - name: Full CRAN-mode check including PDF manual
+        shell: bash
+        run: |
+          set -euo pipefail
+          R --version | head -1
+          R CMD check --as-cran fhircore_0.1.0.tar.gz
+          test -s fhircore.Rcheck/00check.log
+          tail -50 fhircore.Rcheck/00check.log
+          # Fail if the PDF check was skipped or did not succeed.
+          grep -F 'checking PDF version of manual ... OK' fhircore.Rcheck/00check.log
+          test -s fhircore.Rcheck/fhircore-manual.pdf
+          test "$(head -c 5 fhircore.Rcheck/fhircore-manual.pdf)" = '%PDF-'
+          stat -c 'PDF manual bytes: %s' fhircore.Rcheck/fhircore-manual.pdf
+          sha256sum fhircore.Rcheck/fhircore-manual.pdf
+      - name: Documentation examples with network namespace disabled
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/fhircore-offline-examples"
+          cd "$RUNNER_TEMP/fhircore-offline-examples"
+          sudo unshare --net -- runuser -u "$(id -un)" -- env \
+            PATH="$PATH" R_LIBS_USER="${R_LIBS_USER:-}" R CMD check \
+            --no-manual --no-tests --no-vignettes "$GITHUB_WORKSPACE/fhircore_0.1.0.tar.gz"
+          grep -F 'checking examples ... OK' fhircore.Rcheck/00check.log
+          echo "Offline documentation examples: PASS"

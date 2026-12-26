@@ -31,3 +31,33 @@ deleted, no CI artifacts or schema copies uploaded.
 
 No claim of resource construction, transformations, terminology,
 profile/clinical validation or government readiness.
+
+## Verified CI evidence — 2026-12-26
+
+[Single official model audit run 51982562000](https://github.com/f-slg/fhircore/actions/runs/51982562000)
+passed exact commit `123ae5c2eb01fc1c7bd36c7f13d6de0c04763a01`.
+
+- **776 concrete / 16 abstract** snapshots, all metadata access and explicit
+  path/cardinality/type/profile/target/choice/category conditions checked.
+- **39,189 concrete / 206 abstract** element rows; 980 concrete choice rows
+  and 42,129 concrete type codes (version-specific counts, not unique global
+  elements or clinical cases).
+- **572 adjacent-version common exact concrete-resource comparisons**, every
+  source and target index covered once, and two independent complete passes.
+- Generated per-resource CSV (572 rows) and replay byte SHA-256:
+  `ade794eaacd1dd1b546aac2685f9471de6882f3ba3032c017a0c70035f42ca08`
+  and generated pair CSV (5 rows) byte SHA-256:
+  `66074ea36d86a90ee6f8bc9e7b175f687b40486157c26cd755b2b7afe55c6695`.
+  Both exact replay checks returned TRUE.
+- Compact observed summaries transcribed from the verified run:
+  [version totals](all-model-version-summary.csv) and
+  [adjacent pair totals](all-model-pair-summary.csv). These compact files
+  intentionally contain only factual aggregate counts; the generated
+  per-resource and full pair CSVs were temporary and not uploaded.
+
+Changes compare exact metadata representations, including missing legacy
+ids and changed type profile details; they are not clinical incompatibility,
+semantic equivalence, actual conversion or instance-loss results.
+The zero ambiguous path groups in these five official base comparisons
+does not prove ambiguity cannot occur: synthetic duplicate-slice tests
+in the parent development PR exercise that state.

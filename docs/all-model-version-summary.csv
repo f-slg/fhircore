@@ -1,0 +1,7 @@
+version,concrete,abstract,row_resource,special_payload,concrete_elements,abstract_elements,concrete_choices,concrete_type_codes
+1.0.2,94,2,91,3,3536,14,76,3939
+3.0.2,117,2,114,3,5260,14,114,5942
+4.0.1,146,2,143,3,7138,14,168,7458
+4.3.0,141,2,138,3,7246,14,179,7603
+5.0.0,158,4,155,3,8896,75,241,9452
+6.0.0-snapshot1,120,4,117,3,7113,75,202,7735

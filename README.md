@@ -118,3 +118,13 @@ flags duplicate scoped local keys without resolving or merging patients;
 `core_reference_type()` checks relative lexical types but cannot resolve
 absolute, contained or logical references. See [institutional QA](docs/INSTITUTIONAL-QA.md)
 for deterministic 1k/10k/100k workloads and outstanding evidence.
+
+### Exact FHIR model inventory
+
+`core_model_releases()` pins DSTU1 (legacy index), DSTU2, STU3, R4, R4B, R5,
+and R6 snapshot1. `core_import_models()` reads trusted local exact-package
+StructureDefinitions with a pinned byte manifest, separating abstract models
+and 143 R4 row-resource candidates from Bundle, Parameters and Binary.
+These are inventory contracts, not downstream support claims. Official archive
+verification is tracked separately from synthetic fixture tests. See
+[model inventory](docs/MODEL-INVENTORY.md).

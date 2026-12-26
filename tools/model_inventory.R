@@ -1,0 +1,11 @@
+args <- commandArgs(trailingOnly = TRUE)
+stopifnot(length(args) == 2L)
+library(fhircore)
+manifest <- core_model_manifest(args[[1L]])
+inventory <- core_import_models(args[[1L]], args[[2L]], manifest$fingerprint)
+cat("manifest fingerprint: ", inventory$manifest_fingerprint, "\n", sep = "")
+cat("inventory state: ", inventory$inventory_status, "\n", sep = "")
+print(inventory$counts)
+# Public standard type identifiers only. No data payloads or examples.
+print(inventory$catalog[, c("resource_type","abstract","category")], row.names = FALSE)
+stopifnot(!inventory$conformance)

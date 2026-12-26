@@ -66,3 +66,13 @@ tipo de referencia es léxica, no resolución. Pruebas sintéticas reproducibles
 de 1.000, 10.000 y 100.000 (manual, acotada); no contienen datos reales ni
 acreditan validación clínica o conformidad institucional. Consulte
 [el plan de verificación](docs/INSTITUTIONAL-QA.md).
+
+### Modelos FHIR versionados
+
+Inventario local de StructureDefinition por versión exacta: DSTU2, STU3,
+R4, R4B, R5 y R6 snapshot1 experimental; DSTU1 tiene un índice histórico
+Profile en lugar de importar definiciones modernas. R4 distingue 143 recursos
+orientados a filas de Bundle, Parameters y Binary (146 tipos concretos), sin
+confundir inventario con compatibilidad de construcción o validación clínica.
+La verificación de archivos oficiales se registra por separado de las pruebas
+sintéticas. [Plan de modelos](docs/MODEL-INVENTORY.md).

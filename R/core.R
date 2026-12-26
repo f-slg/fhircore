@@ -18,13 +18,16 @@
 
 core_versions <- function() {
   data.frame(
-    release = c("R4", "R4B", "R5", "R6"),
-    version = c("4.0.1", "4.3.0", "5.0.0", "6.0.0-snapshot1"),
-    upstream_status = c("published", "published", "published",
-                        "snapshot"),
-    implementation = c("partial_primitives", "planned", "planned",
+    release = c("DSTU1", "DSTU2", "STU3", "R4", "R4B", "R5", "R6"),
+    version = c("0.0.82", "1.0.2", "3.0.2", "4.0.1", "4.3.0", "5.0.0", "6.0.0-snapshot1"),
+    upstream_status = c(rep("published", 6L), "snapshot"),
+    implementation = c("legacy_planned", "planned", "planned",
+                       "partial_primitives", "planned", "planned",
                        "experimental_metadata_only"),
-    specification = c("https://hl7.org/fhir/R4/",
+    specification = c("https://hl7.org/fhir/directory.html",
+                      "https://hl7.org/fhir/DSTU2/",
+                      "https://hl7.org/fhir/STU3/",
+                      "https://hl7.org/fhir/R4/",
                       "https://hl7.org/fhir/R4B/",
                       "https://hl7.org/fhir/R5/",
                       "https://hl7.org/fhir/6.0.0-snapshot1/"),

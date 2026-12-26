@@ -1,0 +1,44 @@
+name: Official model inventory
+on:
+  pull_request:
+    paths: ['R/models.R', 'tools/model_inventory.*', '.github/workflows/model-inventory.yaml']
+  workflow_dispatch:
+    inputs:
+      archive_pins:
+        description: 'JSON map of independently approved exact version to SHA-256 (all six)'
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  inventory:
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'qa/institutional-contracts')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['1.0.2', '3.0.2', '4.0.1', '4.3.0', '5.0.0', '6.0.0-snapshot1']
+    env:
+      FHIR_ARCHIVE_PINS: ${{ inputs.archive_pins || '{}' }}
+      FHIR_VERSION: ${{ matrix.version }}
+      STRICT_REPLAY: ${{ github.event_name == 'workflow_dispatch' && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          needs: check
+      - name: Install local package
+        run: R CMD INSTALL .
+      - name: Discover or replay exact package inventory
+        shell: bash
+        run: |
+          if [ "$STRICT_REPLAY" = true ]; then
+            python3 tools/model_inventory.py "$FHIR_VERSION" --strict
+          else
+            python3 tools/model_inventory.py "$FHIR_VERSION"
+          fi

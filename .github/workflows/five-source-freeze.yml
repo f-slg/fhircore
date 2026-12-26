@@ -1,0 +1,77 @@
+name: Freeze five exact ordinary R source tarballs (no submission)
+on:
+  push:
+    branches: [qa/five-source-freeze-no-submission]
+    paths: ['.github/workflows/five-source-freeze.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  freeze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: f-slg/fhirviews
+          ref: 364106e780db7719f5d8e84be09b21ceddd60be9
+          path: sources/fhirviews
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: f-slg/fhircore
+          ref: af19c2e66c9910ada47d05b273dc464cea5b518f
+          path: sources/fhircore
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: f-slg/fhirbuild
+          ref: 5daf912fe55df48e7f20b7c8cda103540d83495c
+          path: sources/fhirbuild
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: f-slg/fhiretl
+          ref: 28c54a7c30345c650e18927e180d521fd59e1a1d
+          path: sources/fhiretl
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: f-slg/fhirstack
+          ref: f3a2cb3afd8204b61999b916b98fcfbd6674ae20
+          path: sources/fhirstack
+          persist-credentials: false
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install only build and smoke dependencies before isolation
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev libnode-dev libxml2-dev
+          Rscript -e 'install.packages(c("cli","httr2","jsonlite","rlang","V8","digest","DBI","RSQLite","knitr","rmarkdown","testthat","xml2")); stopifnot(all(vapply(c("cli","httr2","jsonlite","rlang","V8","digest","DBI","RSQLite","knitr","rmarkdown","testthat","xml2"), requireNamespace, logical(1), quietly=TRUE)))'
+      - name: Build and install exact ordinary sources offline
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          host="$(readlink /proc/self/ns/net)"
+          sudo unshare --net --fork -- bash -c '
+            set -euo pipefail
+            [[ "$(readlink /proc/self/ns/net)" != "$1" ]]
+            [[ "$(ip -o link show | awk -F"[: ]+" '\''{print $2}'\'')" == lo ]]
+            [[ -z "$(ip -o route show)" && -z "$(ip -6 -o route show)" ]]
+            echo "Verified isolated build/install/QA namespace: loopback only, no routes"
+            shift
+            user="$1"; shift
+            exec runuser -u "$user" -- env PATH="$1" HOME="$2" R_LIBS_USER="$3" LANG=C.UTF-8 TZ=UTC _R_CHECK_CRAN_INCOMING_REMOTE_=false bash "$4/tools/five_source_freeze.sh" "$4"
+          ' _ "$host" "$USER" "$PATH" "$HOME" "${R_LIBS_USER:-}" "$root"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-five-source-tarballs-not-submitted
+          path: freeze-output/
+          if-no-files-found: error
+          retention-days: 3

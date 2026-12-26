@@ -1,0 +1,32 @@
+# Exact ordinary packages, explicitly report unchanged release gate mismatch.
+library(fhirstack)
+pkgs <- c("fhirviews","fhircore","fhirbuild","fhiretl","fhirstack")
+versions <- c("0.6.0","0.1.0","0.2.0","0.2.0","0.1.0")
+stopifnot(identical(unname(vapply(pkgs,function(p) as.character(packageVersion(p)),"")),versions))
+for(p in pkgs) stopifnot(is.null(packageDescription(p)$RemoteSha),is.null(packageDescription(p)$RemoteType))
+gate <- stack_release_check(strict=FALSE,capabilities=TRUE)
+print(gate)
+stopifnot(!gate$ready,identical(gate$status$version_matches,c(FALSE,TRUE,TRUE,TRUE)),
+  inherits(try(stack_release_check(strict=TRUE,capabilities=TRUE),silent=TRUE),"try-error"),
+  identical(stack_release_demo()$status,"dry_run"))
+cat("UNCHANGED_STACK_GATE REJECTS fhirviews 0.6.0: expected 0.5.1, no compatibility attestation\n")
+# Deliberately separate direct API smoke; never alter stack's release gate.
+identity <- fhircore::core_identity(list(resourceType="Patient",id="freeze-demo-p1"))
+stopifnot(identity$local_key=="Patient/freeze-demo-p1")
+synthetic <- data.frame(id=c("freeze-demo-p1","freeze-demo-p2"))
+mapping <- fhirbuild::build_mapping("Patient",fields=c(id="id"))
+graph <- fhirbuild::build_graph(list(patients=fhirbuild::build_source(synthetic,mapping)))
+path <- tempfile(fileext=".ndjson")
+fhirbuild::build_write(graph,path)
+stopifnot(length(fhirviews::fhir_resources(path))==2L)
+view <- system.file("extdata","patient-id-view.json",package="fhirstack",mustWork=TRUE)
+con <- DBI::dbConnect(RSQLite::SQLite(),":memory:")
+tryCatch({
+ first <- fhiretl::etl_run(path,view,con,"patients",batch_size=1L)
+ repeat_run <- fhiretl::etl_run(path,view,con,"patients",batch_size=1L)
+ rows <- DBI::dbReadTable(con,"patients")
+ cp <- fhiretl::etl_checkpoint(con,"patients")
+ stopifnot(first$status=="committed",repeat_run$status=="unchanged",nrow(rows)==2L,setequal(rows$id,synthetic$id),cp$rows==2L)
+ cat("DIRECT_API_SMOKE PASS: core identity, build two resources, views read, ETL committed+unchanged, stack view path; NOT strict release gate\n")
+ writeLines(c("All five ordinary source installs: PASS","Unchanged fhirstack release gate: REJECTED fhirviews 0.6.0; expected published 0.5.1","Direct synthetic cross-package API smoke: PASS (2 rows, committed then unchanged)","No release, tag, CRAN submission or remote check performed."),"smoke-results.txt")
+},finally={DBI::dbDisconnect(con);unlink(path)})

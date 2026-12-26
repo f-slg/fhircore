@@ -1,0 +1,23 @@
+Package: fhircore
+Type: Package
+Title: Shared Version and Identity Primitives for FHIR Workflows
+Version: 0.0.0.9000
+Authors@R: person("Ronald Fabricio", "Salas Guerrero",
+    email = "fabriciosalasguerrero@gmail.com",
+    role = c("aut", "cre", "cph"),
+    comment = c(ORCID = "0000-0001-5077-1522"))
+Description: Provides explicit version and capability gates, resource identity
+    and reference classification primitives, wire-byte fingerprinting, and
+    metadata-only transformation loss reports for Health Level Seven Fast
+    Healthcare Interoperability Resources (FHIR) workflows. The development
+    implementation covers selected R4 primitives and identifies later
+    specifications without claiming their implementation or profile validation.
+    Intended as a shared dependency for independent interoperability packages.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports: digest
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+URL: https://github.com/f-slg/fhircore
+BugReports: https://github.com/f-slg/fhircore/issues

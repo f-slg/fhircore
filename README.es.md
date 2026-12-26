@@ -1,0 +1,57 @@
+# fhircore
+
+**Núcleo compartido y versionado para flujos interoperables en R.**
+
+[English](README.md) · [Hoja de ruta](ROADMAP.md)
+
+Previsualización de desarrollo `0.0.0.9000`. No es un servidor FHIR, un
+constructor ni un validador certificado y no tiene relación con el proyecto
+Android OpenSRP FHIR Core.
+
+## Responsabilidades
+
+- **fhircore**: contratos de versiones, identificación y referencias, huellas
+  de los bytes originales y reportes de pérdida.
+- **fhirviews**: cliente FHIR y motor de analítica.
+- **fhirbuild**: construcción explícita de recursos y grafos.
+- **fhiretl**: orquestación, extracción, transformación y publicación verificable.
+- **fhirstack**: integración y compatibilidad del conjunto de paquetes.
+
+Los demás paquetes todavía no dependen de fhircore. La migración futura
+de las primitivas evitará replicar constructores o evaluadores existentes.
+
+## Inicio
+
+```r
+install.packages("remotes")
+remotes::install_github("f-slg/fhircore")
+library(fhircore)
+core_versions()
+core_capabilities()
+core_identity(list(resourceType = "Patient", id = "synthetic-01"))
+core_reference("Observation/example/_history/2")
+core_provenance('{"value":0.50}', "mapping-v1")
+```
+
+R4 4.0.1 tiene un conjunto acotado de primitivas. R4B y R5 están planificados.
+R6 6.0.0-snapshot1 (septiembre de 2026) está únicamente en el catálogo,
+sin capacidad de ejecución. Todas las puertas exigen una versión exacta y
+una capacidad implementada.
+
+Las claves locales no identifican a una persona globalmente. La clasificación
+de referencias no realiza resolución ni verifica perfiles o contenido clínico.
+Las huellas SHA-256 distinguen los bytes de `0.50` y `0.5`; no se
+reconstruyen bytes originales desde una lista de R ni se garantiza anonimato.
+
+```r
+report <- core_loss_report("Patient.id", "copied", "preserved")
+core_assert_no_reported_loss(report)
+```
+
+Los reportes de pérdidas reciben caminos de esquema, códigos de máquina y
+estados explícitos. La ausencia de pérdidas reportadas no demuestra que una
+transformación sea correcta ni completa.
+
+Consulta la [decisión de arquitectura](docs/adr/0001-shared-core.md) para
+la adopción futura del núcleo Rust/ER7 compartido. La suite inicial está
+deliberadamente limitada; el estado de las pruebas se debe comprobar en CI.

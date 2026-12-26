@@ -126,3 +126,28 @@ An absent name may have moved to another package, been renamed, or been removed.
 
 - **5.0.0 → 6.0.0-snapshot1** added (1): DeviceAlert; absent in later set (39): BiologicallyDerivedProductDispense, ChargeItem, ChargeItemDefinition, Citation, ClinicalImpression, ConditionDefinition, Contract, DeviceDispense, DeviceUsage, EncounterHistory, EnrollmentRequest, EnrollmentResponse, EvidenceReport, FormularyItem, GenomicStudy, GraphDefinition, ImmunizationEvaluation, ImmunizationRecommendation, InsurancePlan, InventoryItem, InventoryReport, Invoice, Linkage, MedicationKnowledge, MolecularSequence, Permission, StructureMap, SubstanceNucleicAcid, SubstancePolymer, SubstanceProtein, SubstanceReferenceInformation, SubstanceSourceMaterial, SupplyDelivery, SupplyRequest, TestPlan, TestReport, TestScript, Transport, VerificationResult.
 
+
+## Shared element metadata provider
+
+`core_model_open()` opens the exact verified local package and retains only
+compact model metadata plus a bounded handle-local cache (0–32 parsed
+definitions; default 8). `core_model_elements()` reads an exact base
+resource by name, checks its current file digest even when the parsed value
+is already cached, and returns version, source manifest and definition hashes,
+abstract/special/row category and an element data frame. `core_model_cache_info()`
+reports the number of cached entries. No system-wide cache, network, server
+writes, or raw clinical data. The handle is for trusted local use, not a
+security sandbox or durable serialization format.
+
+Element metadata: original path, min/max, choice marker, element id, slice
+name, type codes, per-type profile and target-profile arrays, raw type details,
+contentReference, legacy name/nameReference. No path deduplication; DSTU2
+missing modern identifiers remain missing. No constraint, profile, invariant,
+terminology or choice-value semantics are executed. Consumers should implement
+their own capability gates; fhirbuild remains independent pending migration
+to the verified shared dependency.
+
+The official archive CI replay attempts to read element snapshots for every
+observed concrete resource of every edition, checks a small Patient and
+Observation contract and logs aggregate counts. Success proves metadata
+extraction only, not instance validation or clinical suitability.

@@ -1,7 +1,7 @@
 name: Official model inventory
 on:
   pull_request:
-    paths: ['R/models.R', 'tools/model_inventory.*', '.github/workflows/model-inventory.yaml']
+    paths: ['R/models.R', 'R/model-elements.R', 'tools/model_inventory.*', '.github/workflows/model-inventory.yaml']
   workflow_dispatch:
     inputs:
       archive_pins:

@@ -8,8 +8,8 @@ core_model_releases <- function() {
      c("r2","r3","r4","r4b","r5","r6"), ".core"))
   data.frame(release = release, version = version, package_id = id,
     model_format = c("Profile_legacy", rep("StructureDefinition", 6L)),
-    import_status = c("legacy_planned", rep("offline_import_unverified", 5L),
-                      "experimental_offline_import_unverified"),
+    import_status = c("legacy_planned", rep("observed_offline_import", 5L),
+                      "experimental_observed_offline_import"),
     registry = c("https://hl7.org/fhir/directory.html",
                  paste0("https://packages2.fhir.org/packages/", id[-1L])),
     stringsAsFactors = FALSE)
@@ -135,6 +135,7 @@ core_import_models <- function(directory, version, expected_manifest,
          type %in% c("Bundle","Parameters","Binary")) "special_payload"
          else "row_resource",
        schema_available = TRUE,
+       source_file = file,
        construction_support = "unverified",
        view_validation = "unverified",
        clinical_profile_validation = FALSE,

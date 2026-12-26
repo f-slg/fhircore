@@ -1,0 +1,64 @@
+name: Official offline R4 coherent synthetic surveillance graph
+on:
+  push:
+    branches: [qa/official-validator-surveillance-graph]
+    paths: ['.github/workflows/validator-r4-surveillance-graph.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: f-slg/fhiretl
+          ref: 174c41f8fc84d1d39f9936d41e4bf85c83853313
+          path: qa-etl-source
+          persist-credentials: false
+          sparse-checkout: tests/integration/hapi-surveillance.R
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: f-slg/fhirbuild
+          ref: 0b63846e376386d972b1b949d51a46e2ad242637
+          path: qa-build-source
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: f-slg/fhirviews
+          ref: 672ada20e29a878cd34ea05a5efcc4d6674c1f09
+          path: qa-views-source
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install exact prior generator packages
+        run: |
+          Rscript -e 'install.packages(c("cli","httr2","jsonlite","rlang","V8"))'
+          R CMD INSTALL qa-views-source
+          R CMD INSTALL qa-build-source
+          python3 tools/export_surveillance_graph.py
+      - name: Generate exact synthetic cohort in no-egress namespace
+        run: |
+          set -euo pipefail
+          export QA_SURV_EXPORT="$PWD/qa-surveillance.ndjson"
+          script="$PWD/qa-export-surveillance.R"
+          host="$(readlink /proc/self/ns/net)"
+          sudo unshare --net --fork -- bash -c '
+            set -euo pipefail
+            [[ "$(readlink /proc/self/ns/net)" != "$1" ]]
+            [[ "$(ip -o link show | awk -F"[: ]+" '\''{print $2}'\'')" == lo ]]
+            [[ -z "$(ip -o route show)" && -z "$(ip -6 -o route show)" ]]
+            echo "Verified isolated export namespace: loopback only, no routes"
+            shift
+            user="$1"; shift
+            exec runuser -u "$user" -- env PATH="$1" HOME="$2" R_LIBS_USER="$3" QA_SURV_EXPORT="$4" TZ=UTC Rscript --vanilla "$5"
+          ' _ "$host" "$USER" "$PATH" "$HOME" "${R_LIBS_USER:-}" "$QA_SURV_EXPORT" "$script"
+      - name: Compare byte-identical standalone resources and closed graph
+        run: python3 tools/validator_r4_surveillance_graph.py

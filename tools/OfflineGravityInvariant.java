@@ -8,7 +8,7 @@ import java.util.TreeSet;
 import org.hl7.fhir.validation.ValidationEngine;
 import org.hl7.fhir.utilities.http.ManagedWebAccess;
 import org.hl7.fhir.utilities.FhirPublication;
-import org.hl7.fhir.model.core.Base;
+import org.hl7.fhir.model.Base;
 import org.hl7.fhir.model.core.Resource;
 import org.hl7.fhir.model.core.OperationOutcome;
 import org.hl7.fhir.model.core.formats.JsonParser;

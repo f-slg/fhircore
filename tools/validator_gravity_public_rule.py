@@ -31,6 +31,7 @@ def profile(dest):
       safe(r.geturl());content=r.read(2*1024**2+1)
       if r.status!=200 or len(content)>2*1024**2:raise ValueError("profile response bad/oversize")
     dest.write_bytes(content)
+    if sha(dest)!="2a5ec15dcfbffa127260a62ab5dd3e046bd70caa12ce7e1c5007cbb193879e74":raise ValueError("observed exact public profile hash mismatch")
     p=json.loads(content)
     if (p.get("resourceType"),p.get("url"),p.get("version"),p.get("fhirVersion"),p.get("type"))!=("StructureDefinition",CANONICAL,"3.0.0","4.0.1","Observation"):
       raise ValueError("wrong published profile identity")

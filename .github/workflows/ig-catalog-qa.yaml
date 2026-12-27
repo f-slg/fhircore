@@ -1,0 +1,33 @@
+name: IG catalog offline metadata
+on:
+  push:
+    branches: [experiment/ig-catalog-offline]
+    paths: ['R/ig-catalog.R','man/core_ig_catalog.Rd','tests/testthat/test-ig-catalog.R','NAMESPACE','.github/workflows/ig-catalog-qa.yaml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          needs: check
+          cache: 'false'
+      - name: Package build and offline installed tests
+        run: |
+          R CMD build .
+          sudo --preserve-env=PATH,LD_LIBRARY_PATH,R_LIBS_USER,R_LIBS_SITE unshare --net bash -c '
+            set -e
+            ip link set lo up
+            test -z "$(ip route show)"
+            test -z "$(ip -6 route show)"
+            runuser -u "$SUDO_USER" --preserve-environment -- R CMD INSTALL .
+            runuser -u "$SUDO_USER" --preserve-environment -- Rscript -e '\''library(fhircore); testthat::test_dir("tests/testthat",filter="ig-catalog",stop_on_failure=TRUE)'\''
+            runuser -u "$SUDO_USER" --preserve-environment -- R CMD check --no-manual fhircore_0.1.0.9000.tar.gz
+          '

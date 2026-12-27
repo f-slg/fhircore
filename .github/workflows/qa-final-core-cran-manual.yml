@@ -25,10 +25,11 @@ jobs:
       - name: Prepare distro TeX only
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y texlive-latex-base texlive-latex-recommended texlive-fonts-recommended texlive-latex-extra texlive-binaries poppler-utils
+          sudo apt-get install --no-install-recommends -y texlive-latex-base texlive-latex-recommended texlive-fonts-recommended texlive-latex-extra texlive-binaries poppler-utils tidy
           command -v pdflatex
           command -v makeindex
           command -v pdfinfo
+          command -v tidy
       - name: Isolated full-manual source check from exact frozen revision
         run: |
           set -euo pipefail
@@ -65,12 +66,14 @@ jobs:
             test "$status" -eq 0
             grep -Eq "^Status: (OK|[0-9]+ NOTES?)$" fhircore.Rcheck/00check.log
             grep -Ei "^\* checking PDF version of manual .* OK" fhircore.Rcheck/00check.log
-            pdf=$(find fhircore.Rcheck -maxdepth 2 -name "*.pdf" -type f | head -1)
-            if [ -n "$pdf" ]; then
-              test -s "$pdf"
-              pdfinfo "$pdf" | grep "^Pages:"
-              printf "CHECK_MANUAL sha256=%s bytes=%s\n" "$(sha256sum "$pdf" | cut -d" " -f1)" "$(stat -c%s "$pdf")"
-            fi
+            pdf="$HOME/fhircore-reference.pdf"
+            R CMD Rd2pdf --no-preview --output="$pdf" .
+            test -s "$pdf"
+            pages="$(pdfinfo "$pdf" | awk "/^Pages:/{print \$2}")"
+            test "$pages" -gt 1
+            pdftotext -layout "$pdf" "$HOME/reference.txt"
+            grep -Eq "^[[:space:]]*Index[[:space:]]*$" "$HOME/reference.txt"
+            printf "CHECK_MANUAL sha256=%s bytes=%s pages=%s\n" "$(sha256sum "$pdf" | cut -d" " -f1)" "$(stat -c%s "$pdf")" "$pages"
             echo "FINAL_FULL_MANUAL_CHECK_COMPLETE (remote incoming and clock disabled)"
           '
           SH

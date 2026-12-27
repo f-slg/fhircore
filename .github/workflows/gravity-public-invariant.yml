@@ -1,0 +1,19 @@
+name: Gravity STU3 public-only official R4 invariant differential
+on:
+  push:
+    branches: [qa/gravity-public-invariant]
+    paths: ['tools/OfflineGravityInvariant.java','tools/validator_gravity_public_rule.py','.github/workflows/gravity-public-invariant.yml']
+permissions:
+  contents: read
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact official base validator plus published Gravity invariant
+        run: |
+          python3 -m py_compile tools/validator_gravity_public_rule.py
+          python3 tools/validator_gravity_public_rule.py

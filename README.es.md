@@ -23,6 +23,7 @@ El [artefacto temporal de las cinco fuentes](https://github.com/f-slg/fhircore/a
 | [fhirviews](https://github.com/f-slg/fhirviews) | Cliente FHIR, analítica y ViewDefinitions. |
 | [fhiretl](https://github.com/f-slg/fhiretl) | Extracción, transformación, planificación de publicación y recuperación. |
 | [fhirstack](https://github.com/f-slg/fhirstack) | Instalación conjunta, compatibilidad e integración. |
+| [fhircdm](https://github.com/f-slg/fhircdm) | Vistas previas FHIR→CDM experimentales (formas OMOP y PCORnet seleccionadas), fuera de la publicación congelada de cinco fuentes. |
 
 El núcleo requiere R >= 4.1, `digest` y `jsonlite`, sin depender de los otros paquetes ni de un servidor sanitario. La adopción por parte de los compañeros se realiza progresivamente en ramas de desarrollo; no se presume integración automática entre todas las ramas principales.
 
@@ -88,6 +89,34 @@ En ramas QA separadas se ejecutó el **HL7 FHIR Validator CLI 7.0.11**, con JAR 
 - [Grafo sintético cerrado de vigilancia](https://github.com/f-slg/fhircore/blob/91a0542995a73aee53b9041e7f0f817c70019352/docs/OFFICIAL-VALIDATOR-SURVEILLANCE-GRAPH.md): ocho recursos de cinco tipos; evaluación individual con ocho errores por referencias no resueltas, colección cerrada con los mismos recursos **0 errores y 12 advertencias**. Los controles negativos por código obligatorio ausente y referencia inexistente detectaron errores. No se ejecutó ninguna transacción.
 
 Estos resultados no acreditan conformidad clínica, nacional o institucional, certificación, equivalencia semántica, terminología completa ni preparación productiva.
+
+## Desarrollo y verificación independiente, separados de la fuente congelada
+
+Al 26 de diciembre de 2026 existen **seis proyectos R**. Las cinco fuentes estables propuestas están congeladas, no enviadas, y fhircdm es un sexto paquete experimental. Consulta [límites de publicación de los seis](https://github.com/f-slg/fhircore/blob/docs/six-release-boundary/docs/SIX-RELEASE-BOUNDARY-REVIEW.md) y [regresión consolidada más reciente de seis proyectos](https://github.com/f-slg/fhirstack/blob/73822a6be6e7a4b105c7e419ef3f144c3c7cb3c9/benchmarks/SIX-PROJECT-FHIRCDM-CONSOLIDATION-OBSERVED.md) ([CI 52031657764](https://github.com/f-slg/fhirstack/actions/runs/52031657764)). La [PR #1 borrador](https://github.com/f-slg/fhircore/pull/1) conserva su propio commit histórico `05c2a73b8d82678a2fbaabf9ca66baee63d4e351`; las ramas posteriores no están necesariamente incorporadas a ella, a main ni al candidato congelado.
+
+| Evidencia experimental/QA separada | Alcance observado; no función estable |
+|---|---|
+| [Terminología pública R4](https://github.com/f-slg/fhircore/blob/d186d1dc6c1a3b57b7234d3dffaba287d7d4cfdf/docs/EXPANDED-FLAT-R4-TERMINOLOGY.md) ([CI 52022584442](https://github.com/f-slg/fhircore/actions/runs/52022584442)) | Cuatro CodeSystems planos y cuatro ValueSets explícitos, 29 identidades exactas de códigos públicos, versión y mayúsculas/minúsculas; EncounterStatus conserva estado draft. Sin vocabulario clínico, expansión general o servidor remoto. Runtime `206954429cd5816adf2682d7371acd16062730a8`. |
+| [Catálogo IG offline](https://github.com/f-slg/fhircore/blob/8bfcbbd0d46d4783d2fd988311c7c934d3fa0c56/docs/IG-CATALOG-OFFLINE-EVIDENCE.md) ([CI 52030387508](https://github.com/f-slg/fhircore/actions/runs/52030387508)) | Ocho guías publicadas exactas: Helios Query/Bulk informativas, Vulcan RWD/OMOP, CARIN Blue Button, CodeX mCODE, Gravity SDOH y Da Vinci PAS de uso de prueba; opción ballot histórica OMOP. Caliper/FAST solo hoja de ruta descriptiva. 60 comprobaciones y R CMD check OK. Verifica identidad y SHA del manifiesto literal; SHA del archivo del paquete es una declaración del llamador, **no se verifican sus bytes ni autenticidad del editor**. Sin descarga ni conformidad de IG. Runtime `2dfa0c0e9d15e1a745ac4dcf4dcf3bc8d4bfa819`. |
+| [Gravity: diferencial de una única regla pública](https://github.com/f-slg/fhircore/blob/054a9fe3bd3d477f9f969976cb555002b550f2b7/docs/GRAVITY-PUBLIC-INVARIANT-FINAL-52031314200.md) ([CI 52031314200](https://github.com/f-slg/fhircore/actions/runs/52031314200)) | Invariante SDOH-Obs-4 publicada en Gravity 3.0.0, FHIRPath verdadero/falso en dos casos sintéticos; ambos pasan la base R4 con 0 errores y 4 advertencias. No se cargó el cierre completo del IG ni vocabulario VSAC bajo licencia; no valida riesgo social ni clínica. |
+| [Repetición R4 de brechas y prioridades estrictas](https://github.com/f-slg/fhircore/blob/f596be16c7dbefd27a98e021f5aef8b4c508281e/docs/OFFICIAL-VALIDATOR-R4-STRICT-GAPS.md) ([CI 52026585999](https://github.com/f-slg/fhircore/actions/runs/52026585999)) | 7/8 brechas y 7/11 casos seleccionados sin error/fatal; 23 errores (22 de referencia no resuelta, uno terminológico) conservados, mismas entradas exactas del inventario de 146. |
+| [Cohorte oficial R5 independiente](https://github.com/f-slg/fhircore/blob/6f5c97886241d370ba016c260da3f91d7c5179c5/docs/OFFICIAL-VALIDATOR-R5-COHORT.md) ([CI 52024633832](https://github.com/f-slg/fhircore/actions/runs/52024633832)) y [ADT R5 generado](https://github.com/f-slg/fhircore/blob/a03d61e6cce1d93f563e06036418ee12c4b1c922/docs/OFFICIAL-VALIDATOR-R5-ADT-WIRE.md) ([CI 52025221925](https://github.com/f-slg/fhircore/actions/runs/52025221925)) | Cohorte cerrada de ocho recursos: 0 errores/10 advertencias; control de código ausente, referencia inexistente y estado inválido falla. Grafo ADT Patient/Encounter: 0 errores/4 advertencias; referencia inexistente: 1 error. No conformidad de todos los 158 recursos. |
+| [R6 snapshot1 oficial, acotado](https://github.com/f-slg/fhircore/blob/358bac6e4e57a9353c4386bc5e1e365d1b6549c0/docs/OFFICIAL-R6-SNAPSHOT1-OBSERVED-52024439949.md) ([CI 52024439949](https://github.com/f-slg/fhircore/actions/runs/52024439949)) | Dos ejemplos positivos Patient/Observation (statusReason nuevo R6), dos negativos por campo desconocido y código obligatorio ausente. R6 snapshot no final; comparación estructural R5→R6 independiente, no conformidad de los 120 ni de una futura edición final. |
+
+El validador oficial 7.0.11 se ejecutó con huellas exactas en QA aislado, sin servidor de terminología; conserva diagnósticos y no realiza transacciones clínicas. No forma parte del runtime general de fhircore. Los informes enlazados conservan sus propios hashes, casos y límites. No se afirma certificación, respaldo HL7, preparación productiva ni envío a CRAN.
+
+Para probar únicamente el catálogo de IG, instala el pin de desarrollo aparte:
+
+```r
+remotes::install_github("f-slg/fhircore",
+  ref = "2dfa0c0e9d15e1a745ac4dcf4dcf3bc8d4bfa819", upgrade = "never")
+library(fhircore)
+core_ig_catalog()                        # 8 guías publicadas
+core_ig_catalog(include_ballot = TRUE)    # 9 con ballot histórico
+core_ig_roadmap()                        # descripciones Caliper/FAST
+```
+
+`core_ig_verify_manifests()` recibe bytes raw literales y acotados del manifiesto, SHA-256 previamente aprobado y una declaración de SHA-256 del archivo del paquete. Comprueba identidad y hash del manifiesto, no del archivo; rechaza entradas malformadas, duplicadas o incompatibles y no lee rutas ni realiza descargas.
 
 ## Modelos locales y verificación
 

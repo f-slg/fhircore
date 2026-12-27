@@ -1,0 +1,77 @@
+name: Final exact core R-devel CRAN mode with manual
+on:
+  push:
+    branches: [qa/final-core-cran-manual-offline]
+    paths: ['.github/workflows/qa-final-core-cran-manual.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: af19c2e66c9910ada47d05b273dc464cea5b518f
+          persist-credentials: false
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: devel
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          needs: check
+      - name: Prepare distro TeX only
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y texlive-latex-base texlive-latex-recommended texlive-fonts-recommended texlive-latex-extra texlive-binaries poppler-utils
+          command -v pdflatex
+          command -v makeindex
+          command -v pdfinfo
+      - name: Isolated full-manual source check from exact frozen revision
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = af19c2e66c9910ada47d05b273dc464cea5b518f
+          mkdir -p "$RUNNER_TEMP/core-offline-home"
+          cat > "$RUNNER_TEMP/core-final-check.sh" <<'SH'
+          set -euo pipefail
+          old_ns="$1"; shift
+          [[ "$(readlink /proc/self/ns/net)" != "$old_ns" ]]
+          [[ "$(ip -o link show | awk -F '[: ]+' '{print $2}')" == lo ]]
+          [[ -z "$(ip -o route show)" && -z "$(ip -6 -o route show)" ]]
+          echo 'Verified distinct netns, only loopback, no IPv4/IPv6 routes'
+          user="$1"; shift
+          home="$1"; shift
+          lib="$1"; shift
+          path="$1"; shift
+          exec runuser -u "$user" -- env -i HOME="$home" PATH="$path" R_LIBS_USER="$lib" LANG=C.UTF-8 TZ=UTC R_RD4PDF=times,hyper FHIRCORE_STRESS_N=1000 _R_CHECK_CRAN_INCOMING_REMOTE_=false _R_CHECK_SYSTEM_CLOCK_=false bash -c '
+            set -euo pipefail
+            R --version
+            Rscript -e "d <- read.dcf(\"DESCRIPTION\"); stopifnot(d[1,\"Package\"]==\"fhircore\", d[1,\"Version\"]==\"0.1.0\"); print(d[1,c(\"Package\",\"Version\",\"Depends\",\"Imports\",\"Suggests\",\"License\")]); out <- lapply(c(\"digest\",\"jsonlite\",\"testthat\"),packageVersion); print(out)"
+            R CMD build .
+            tar -tzf fhircore_0.1.0.tar.gz > "$HOME/source-members.txt"
+            if grep -Ei "(^|/)(tools|docs|\.github|src)(/|$)|\.(tgz|tar\.gz|zip|xsd|json|pdf)$" "$HOME/source-members.txt"; then
+              echo "Unexpected source archive content" >&2; exit 1
+            fi
+            grep -Fxq fhircore/inst/COPYRIGHTS "$HOME/source-members.txt"
+            grep -Fxq fhircore/inst/extdata/model-observed.csv "$HOME/source-members.txt"
+            grep -Fxq fhircore/inst/extdata/model-observed-packages.csv "$HOME/source-members.txt"
+            printf "SOURCE_ARCHIVE bytes=%s member_count=%s sha256=%s\n" "$(stat -c%s fhircore_0.1.0.tar.gz)" "$(wc -l < "$HOME/source-members.txt")" "$(sha256sum fhircore_0.1.0.tar.gz | cut -d" " -f1)"
+            status=0
+            R CMD check --as-cran fhircore_0.1.0.tar.gz || status=$?
+            test -f fhircore.Rcheck/00check.log
+            cat fhircore.Rcheck/00check.log
+            test "$status" -eq 0
+            grep -Eq "^Status: (OK|[0-9]+ NOTES?)$" fhircore.Rcheck/00check.log
+            grep -Ei "^\* checking PDF version of manual .* OK" fhircore.Rcheck/00check.log
+            pdf=$(find fhircore.Rcheck -maxdepth 2 -name "*.pdf" -type f | head -1)
+            if [ -n "$pdf" ]; then
+              test -s "$pdf"
+              pdfinfo "$pdf" | grep "^Pages:"
+              printf "CHECK_MANUAL sha256=%s bytes=%s\n" "$(sha256sum "$pdf" | cut -d" " -f1)" "$(stat -c%s "$pdf")"
+            fi
+            echo "FINAL_FULL_MANUAL_CHECK_COMPLETE (remote incoming and clock disabled)"
+          '
+          SH
+          sudo unshare --net --fork -- bash "$RUNNER_TEMP/core-final-check.sh" "$(readlink /proc/self/ns/net)" "$(id -un)" "$RUNNER_TEMP/core-offline-home" "$R_LIBS_USER" "$PATH"

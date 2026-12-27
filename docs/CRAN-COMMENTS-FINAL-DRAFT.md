@@ -1,0 +1,30 @@
+# Draft CRAN comments - first submission of fhircore 0.1.0 (NOT SUBMITTED)
+
+## Package
+
+fhircore is an independent pure-R package for exact-version metadata/identity/reference primitives, model metadata introspection, structural diffs and transformation loss/provenance reports. It is not a FHIR server, conversion engine, patient matching system or validator of clinical profiles. It adds no runtime download, network service, native code or licensed terminology. Official model archives are supplied locally in optional development workflows, never bundled or downloaded by examples or package tests.
+
+Source commit: af19c2e66c9910ada47d05b273dc464cea5b518f, version 0.1.0. R >=4.1.0, Imports digest and jsonlite, Suggests testthat (>=3.0.0). Single human maintainer and ORCID in DESCRIPTION; original R code MIT and HL7 factual CC0 model/release metadata credited separately in Authors@R and inst/COPYRIGHTS. No logo, clinical data, licensed vocabulary, full StructureDefinition package or vendor executable. Name/trademark clearance is a separate pre-submission gate, not established by technical tests. Do not transmit this draft until it is approved and clearance is obtained.
+
+## Test environments (exact source)
+
+- Linux Ubuntu R-devel, x86_64, GCC/gfortran: [52035462393](https://github.com/f-slg/fhircore/actions/runs/52035462393), job 160891706477, R-devel 2026-12-25 r91158 on Ubuntu 26.04.1 x86_64. Actual `R CMD check --as-cran` including PDF and HTML manual checks: Status OK (0 errors, warnings, notes). Both manual checks OK. Separate named reference PDF 12 pages, 106,415 bytes SHA256 b95ea62887b61bdd4ce6d14b1182516ebb7b3b903dfb8019854c24336e136131. Source archive rebuilt in this run 38,895 bytes, 40 members SHA256 1bdad4d26f19f660260f499efdd1aa79877ce205bc05a07bca934eebb049f39a; different rebuild hash, not replacement of the frozen tarball. Source content gate passed, no archives/model definitions, generated PDFs, tools/docs/CI or native source shipped.
+- Linux R 4.1.3 (declared minimum 4.1 series, not tested exact 4.1.0) and R-devel: [51994831272](https://github.com/f-slg/fhircore/actions/runs/51994831272), jobs 160761155709 and 160761156025, 480/480 installed offline assertions each; --as-cran --no-manual 0 errors and warnings, 1 NOTE each. Existing R4 exact model audit passed separately.
+- Windows x86_64 UCRT R 4.6.2 and macOS ARM64 R 4.6.2: [51998902392](https://github.com/f-slg/fhircore/actions/runs/51998902392), jobs 160774220699 and 160774221134, 0 errors, warnings or notes, --as-cran --no-manual, exact package source plus excluded workflow only.
+- Exact source Rd2pdf prior 12-page manual [52002107650](https://github.com/f-slg/fhircore/actions/runs/52002107650), source tarball excluded generated PDF.
+- Ordinary frozen source tarball and companion smoke proof [52006642444](https://github.com/f-slg/fhircore/actions/runs/52006642444), exact frozen source [manifest](https://github.com/f-slg/fhircore/blob/15a62bd873aeeb05802432095187d4ba5b30c99a/docs/FINAL-FIVE-SOURCE-FREEZE.md). Core frozen tarball 38,902 bytes SHA256 a3f638b4817c7412055a6c7b4552639491fc1fa7fb77de21fe1d27bb2a6d5c5d; not replaced by fresh QA archive.
+
+Remote incoming checks and network-dependent clock checks were disabled in isolated runs where explicitly documented. The fresh check did not use --no-manual; older checks with --no-manual are correctly distinguished. The first focused run [52034977449](https://github.com/f-slg/fhircore/actions/runs/52034977449), job 160890159572, had actual PDF check OK, one note because HTML Tidy was not installed, and QA wrapper failed inspecting an unrelated auxiliary zero-page PDF. The sole setup-only retry added distro HTML Tidy and named the reference PDF explicitly; no package code or metadata changed. Both platform/source-check evidence and old failure retained. None is an accepted CRAN submission or test on CRAN's own infrastructure. No WinBuilder, R-hub upload, CRAN upload, email or release has occurred.
+
+## Final preflight checklist / maintainer action
+
+- [x] Source identity and version (exact frozen commit above).
+- [x] Human maintainer, Authors@R, ORCID, MIT + LICENSE and factual CC0 metadata credit verified against candidate. Maintainer must attest author/contributor rights and current email before submission.
+- [x] Standard CRAN dependency names/versions audited; no GitHub-only dependencies, no native requirements or licensed code dataset shipped.
+- [x] Existing case-insensitive name screen CRAN current/archive and Bioconductor release/devel software/annotation/experiment indices (2026-12-26 [51982024003](https://github.com/f-slg/fhircore/actions/runs/51982024003)): no exact collision observed then; not reservation or clearance. Recheck public indices immediately before submission.
+- [x] R 4.1.3 and release Windows/macOS package checks and current R-devel check including PDF and HTML manuals as documented above, Status OK. Tests use fictional inputs.
+- [ ] Confirm signed/written HL7 permission for use of FHIR in product/package name, or approve new name and re-freeze/recheck if required. Do not infer permission from HL7 membership or any other project's accepted package. [HL7 license](https://hl7.org/fhir/R4/license.html) distinguishes CC0 specification license from trademark protection. [CRAN policy](https://cran.r-project.org/web/packages/policies.html) requires rights clarity and trademark respect.
+- [ ] Recheck actual name availability, current CRAN intake dates/policies and final release metadata. Verify final source archive digest, run current expectation-compatible incoming/URL/clock checks in approved environment when useful; existing offline checks have limitations. Explain any residual notes honestly.
+- [ ] Explicit maintainer approval to release and submit; no prior upload or contact. See [current CRAN checklist](https://cran.r-project.org/web/packages/submission_checklist.html).
+
+No changes to runtime source, main or previously frozen artifact. No submission authorization represented by this draft.

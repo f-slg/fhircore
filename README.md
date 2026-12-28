@@ -1,6 +1,6 @@
 # fhircore
 
-**Version-aware metadata, identity and provenance for reproducible FHIR workflows in R.**
+**Version-aware metadata, identity and provenance for reproducible HL7® FHIR® workflows in R.**
 
 [Español](README.es.md) · [Architecture](docs/adr/0001-shared-core.md) · [Model inventory](https://github.com/f-slg/fhircore/blob/af19c2e66c9910ada47d05b273dc464cea5b518f/docs/MODEL-INVENTORY.md) · [Institutional QA](https://github.com/f-slg/fhircore/blob/af19c2e66c9910ada47d05b273dc464cea5b518f/docs/INSTITUTIONAL-QA.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md)
 
@@ -380,4 +380,4 @@ To reproduce package checks, use an isolated checkout at the candidate pin and r
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md), [SECURITY.md](SECURITY.md) and [CITATION.cff](CITATION.cff). Report reproducible issues with exact R/package/model versions, synthetic input and redacted error output. The package is distributed under the [MIT license](LICENSE.md); The MIT license covers original software/documentation; included FHIR names and release metadata are attributed to Health Level Seven International's CC0 specification metadata. Other HL7 specification/model artifacts remain subject to their own applicable terms. This R package is unrelated to the Android OpenSRP FHIR Core project.
 
-Proposed first-release [preflight checklist](https://github.com/f-slg/fhircore/blob/af19c2e66c9910ada47d05b273dc464cea5b518f/cran-comments.md): written permission for the proposed package naming/branding (HL7/FHIR trademark review) and remaining maintainer release checks are pending; no CRAN submission, release/tag or acceptance is implied. HL7 and FHIR are registered trademarks of Health Level Seven International; use does not constitute endorsement.
+Proposed first-release [preflight checklist](https://github.com/f-slg/fhircore/blob/af19c2e66c9910ada47d05b273dc464cea5b518f/cran-comments.md): written permission for the proposed package naming/branding (HL7/FHIR trademark review) and remaining maintainer release checks are pending; no CRAN submission, release/tag or acceptance is implied. HL7® and FHIR® are registered trademarks of Health Level Seven International; use does not constitute endorsement.

@@ -44,7 +44,8 @@ core_assert_no_reported_loss(report)
     a subset of the Reference structure.}
   \item{payload, mapping}{Original raw bytes or a single UTF-8-convertible
     character string. Raw bytes are recommended when wire identity matters.}
-  \item{path}{Character vector of schema-like element paths without values.}
+  \item{path}{Character vector of schema-like element paths without values,
+    such as \code{"Patient.name[0].family"} or \code{"Observation.value[x]"}.}
   \item{code}{Character vector of restricted machine-readable reason codes.}
   \item{status}{Character vector of \code{"preserved"}, \code{"normalized"},
     \code{"unmapped"}, or \code{"lost"}. No recycling is performed.}
@@ -61,7 +62,8 @@ not resolved. Not every possible URI syntax is implemented.
 
 Fingerprints hash exact raw bytes or text converted to UTF-8. They do not
 canonicalize JSON or round decimal literals. A list parsed from JSON does not
-retain the original wire bytes. Both identifiers and fingerprints may be
+retain the original wire bytes. Text that the current locale cannot convert
+to UTF-8 is refused; supply raw bytes instead. Both identifiers and fingerprints may be
 sensitive even though no payload is returned in the provenance record.
 Do not assume hashing creates anonymous data.
 

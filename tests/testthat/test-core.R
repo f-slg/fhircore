@@ -106,3 +106,60 @@ test_that("loss reports use closed status and refuse free-form paths", {
     data.frame(path = "Patient.id", code = "x", status = NA_character_)),
     "invalid_loss_report")
 })
+
+test_that("identity and reference lists need a name for every element", {
+  expect_error(core_identity(list(resourceType = "Patient", id = "a", 1)),
+               "invalid_resource_identity")
+  expect_error(core_reference(list(reference = "Patient/a", 1)),
+               "invalid_reference")
+})
+
+test_that("malformed OID and absolute references are refused", {
+  expect_error(core_reference("urn:oid:9.1"), "unsupported_reference")
+  expect_error(core_reference("urn:oid:2.016"), "unsupported_reference")
+  expect_error(core_reference("https://:443/Patient/a"), "unsupported_reference")
+  expect_error(core_reference("https://a.invalid\\b/Patient/a"),
+               "invalid_reference")
+  expect_identical(core_reference("https://[::1]:8080/Patient/a")$kind,
+                   "absolute_http")
+})
+
+test_that("invalid text gives the documented error without a warning", {
+  bad <- rawToChar(as.raw(c(0x50, 0xff)))
+  Encoding(bad) <- "UTF-8"
+  expect_no_warning({
+    expect_error(core_identity(list(resourceType = "Patient", id = bad)),
+                 "invalid_resource_identity")
+    expect_error(core_reference(bad), "invalid_reference")
+    expect_error(core_loss_report(bad, "x", "lost"), "invalid_loss_report")
+    expect_error(core_wire_fingerprint(bad), "supply_raw")
+  })
+})
+
+test_that("a fingerprint never depends on the locale", {
+  bytes <- as.raw(c(0xc3, 0xa9))
+  text <- rawToChar(bytes)
+  marked <- text
+  Encoding(marked) <- "UTF-8"
+  latin1 <- rawToChar(as.raw(0xe9))
+  Encoding(latin1) <- "latin1"
+  old <- Sys.getlocale("LC_CTYPE")
+  on.exit(Sys.setlocale("LC_CTYPE", old))
+  Sys.setlocale("LC_CTYPE", "C")
+  expect_identical(core_wire_fingerprint(marked), core_wire_fingerprint(bytes))
+  expect_identical(core_wire_fingerprint(latin1), core_wire_fingerprint(bytes))
+  # macOS and Windows may convert the bytes; they must never be altered.
+  result <- tryCatch(core_wire_fingerprint(text), error = conditionMessage)
+  expect_false(identical(result, core_wire_fingerprint("<c3><a9>")))
+  if (identical(Sys.info()[["sysname"]], "Linux")) {
+    expect_match(result, "supply_raw")
+  }
+})
+
+test_that("loss reports accept choice elements", {
+  path <- c("Observation.value[x]", "Observation.component[0].value[x]")
+  expect_identical(core_loss_report(path, c("a", "b"), c("lost", "lost"))$path,
+                   path)
+  expect_error(core_loss_report("Observation.value[y]", "a", "lost"),
+               "invalid_loss_report")
+})

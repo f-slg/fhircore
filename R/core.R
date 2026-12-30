@@ -1,7 +1,13 @@
 # Development contract only: these are not general FHIR validators.
 
 .core_scalar_string <- function(x) {
-  is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)
+  is.character(x) && length(x) == 1L && !is.na(x) && validEnc(x) && nzchar(x)
+}
+
+.core_named <- function(x) {
+  nms <- names(x)
+  is.list(x) && !is.null(nms) && !anyNA(nms) && all(nzchar(nms)) &&
+    !anyDuplicated(nms)
 }
 
 .core_stop <- function(code) {
@@ -71,8 +77,7 @@ core_require_version <- function(version = "4.0.1", capability = "identity") {
 
 core_identity <- function(resource, version = "4.0.1") {
   core_require_version(version, "identity")
-  if (!is.list(resource) || is.null(names(resource)) ||
-      anyDuplicated(names(resource)) ||
+  if (!.core_named(resource) ||
       !.core_resource_type(resource[["resourceType"]]) ||
       !.core_id(resource[["id"]])) {
     .core_stop("fhircore_invalid_resource_identity")
@@ -95,14 +100,12 @@ core_identity <- function(resource, version = "4.0.1") {
 core_reference <- function(reference, version = "4.0.1") {
   core_require_version(version, "reference")
   if (is.list(reference)) {
-    if (is.null(names(reference)) || anyDuplicated(names(reference))) {
+    if (!.core_named(reference)) {
       .core_stop("fhircore_invalid_reference")
     }
     if (!("reference" %in% names(reference))) {
       ident <- reference[["identifier"]]
-      if (is.list(ident) && !is.null(names(ident)) &&
-          !anyDuplicated(names(ident)) &&
-          .core_scalar_string(ident[["value"]])) {
+      if (.core_named(ident) && .core_scalar_string(ident[["value"]])) {
         return(.core_reference_result("logical_identifier"))
       }
       if (.core_scalar_string(reference[["display"]])) {
@@ -113,7 +116,7 @@ core_reference <- function(reference, version = "4.0.1") {
     reference <- reference[["reference"]]
   }
   if (!.core_scalar_string(reference) ||
-      grepl("[[:space:][:cntrl:]]", reference)) {
+      grepl("[[:space:][:cntrl:]\\\\]", reference)) {
     .core_stop("fhircore_invalid_reference")
   }
   if (identical(reference, "#")) {
@@ -128,11 +131,11 @@ core_reference <- function(reference, version = "4.0.1") {
             reference, ignore.case = TRUE)) {
     return(.core_reference_result("urn_uuid"))
   }
-  if (grepl("^urn:oid:[0-9]+(\\.[0-9]+)+$", reference,
+  if (grepl("^urn:oid:[0-2](\\.(0|[1-9][0-9]*))+$", reference,
             ignore.case = TRUE)) {
     return(.core_reference_result("urn_oid"))
   }
-  if (grepl("^https?://[^/?#]+([/?#].*)?$", reference,
+  if (grepl("^https?://[^/?#:]", reference,
             ignore.case = TRUE)) {
     # Keep absolute references distinct. The base and server cannot be inferred.
     authority <- sub("^https?://([^/?#]+).*$", "\\1", reference,
@@ -165,7 +168,15 @@ core_wire_fingerprint <- function(payload) {
     if (identical(Encoding(payload), "bytes")) {
       .core_stop("fhircore_supply_raw_for_binary_payload")
     }
-    payload <- charToRaw(enc2utf8(payload))
+    # enc2utf8() would hash text such as "<c3>" in a locale that cannot
+    # represent the input, so convert strictly.
+    text <- if (identical(Encoding(payload), "unknown")) {
+      iconv(payload, "", "UTF-8")
+    } else enc2utf8(payload)
+    if (is.na(text) || !validUTF8(text)) {
+      .core_stop("fhircore_text_payload_not_convertible_supply_raw")
+    }
+    payload <- charToRaw(text)
   }
   if (!is.raw(payload)) {
     .core_stop("fhircore_wire_payload_must_be_raw_or_text")
@@ -187,12 +198,13 @@ core_loss_report <- function(path = character(), code = character(),
                              status = character()) {
   if (!is.character(path) || !is.character(code) || !is.character(status) ||
       length(path) != length(code) || length(code) != length(status) ||
-      anyNA(path) || anyNA(code) || anyNA(status)) {
+      anyNA(path) || anyNA(code) || anyNA(status) ||
+      !all(validEnc(c(path, code, status)))) {
     .core_stop("fhircore_invalid_loss_report")
   }
   # A restricted field path grammar excludes string values and free-form text.
   # It does not prove that caller-supplied symbols contain no sensitive data.
-  if (any(!grepl("^[A-Za-z_][A-Za-z0-9_]*(\\[[0-9]+\\])?(\\.[A-Za-z_][A-Za-z0-9_]*(\\[[0-9]+\\])?)*\\z",
+  if (any(!grepl("^[A-Za-z_][A-Za-z0-9_]*(\\[([0-9]+|x)\\])?(\\.[A-Za-z_][A-Za-z0-9_]*(\\[([0-9]+|x)\\])?)*\\z",
                  path, perl = TRUE)) ||
       any(!grepl("^[a-z][a-z0-9_]{0,63}\\z", code, perl = TRUE)) ||
       any(!(status %in% c("preserved", "normalized", "unmapped", "lost")))) {

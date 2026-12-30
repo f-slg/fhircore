@@ -1,4 +1,4 @@
-# fhircore
+# fhircore <img src="man/figures/logo.png" align="right" height="120" alt="fhircore hexagonal logo" />
 
 **Version-aware metadata, identity and provenance for reproducible HL7® FHIR® workflows in R.**
 

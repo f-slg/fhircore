@@ -1,4 +1,4 @@
-# fhircore
+# fhircore <img src="man/figures/logo.png" align="right" height="120" alt="Logotipo hexagonal de fhircore" />
 
 **Núcleo versionado de metadatos, identidad y trazabilidad para interoperabilidad sanitaria en R.**
 

@@ -6,3 +6,4 @@
 ^SECURITY\.md$
 ^CITATION\.cff$
 ^docs$
+^data-raw$

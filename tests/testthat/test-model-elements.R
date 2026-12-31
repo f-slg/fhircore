@@ -100,3 +100,16 @@ test_that("cache never returns stale content, invalid limits or bad cards", {
   core_model_elements(h2,"Patient")
   expect_identical(core_model_cache_info(h2)$entries,0L)
 })
+
+test_that("missing element fields are not taken from longer names", {
+  row <- function(...) .core_element_row(list(path = "A.b", ...))
+  x <- row(min = 0L, max = "*", nameReference = "group")
+  expect_identical(x$legacy_name, NA_character_)
+  expect_identical(x$legacy_name_reference, "group")
+  expect_error(row(minValueInteger = 3L, max = "5"),
+               "fhircore_invalid_element_cardinality")
+  expect_error(row(min = 0L, maxValueString = "7"),
+               "fhircore_invalid_element_cardinality")
+  expect_identical(row(min = 0L, max = "1",
+                       typeName = list(list(code = "z")))$type_codes, character())
+})

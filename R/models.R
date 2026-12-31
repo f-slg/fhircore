@@ -114,42 +114,42 @@ core_model_manifest <- function(directory) {
 }
 .core_datatype_catalog_row <- function(x,file,version,fingerprint) {
   if (identical(version,"1.0.2")) {
-    if (!identical(x$kind,"datatype") || !is.null(x$constrainedType)) return(NULL)
-    if (!is.null(x$type) || !is.null(x$derivation) ||
-        !.core_datatype_name(x$id)) .core_stop("fhircore_invalid_legacy_datatype_metadata")
-    type <- x$id
+    if (!identical(x[["kind"]],"datatype") || !is.null(x[["constrainedType"]])) return(NULL)
+    if (!is.null(x[["type"]]) || !is.null(x[["derivation"]]) ||
+        !.core_datatype_name(x[["id"]])) .core_stop("fhircore_invalid_legacy_datatype_metadata")
+    type <- x[["id"]]
     kind <- .core_legacy_datatype_kind(type)
     classification <- "legacy_explicit_base_name_registry"
-    if (is.null(x$base)) {
-      if (!identical(type,"Element") || !identical(x$abstract,TRUE))
+    if (is.null(x[["base"]])) {
+      if (!identical(type,"Element") || !identical(x[["abstract"]],TRUE))
         .core_stop("fhircore_invalid_legacy_datatype_metadata")
-    } else if (!.core_scalar_string(x$base) ||
-               !grepl("^http://hl7.org/fhir/StructureDefinition/[A-Za-z][A-Za-z0-9]*\\z",x$base,perl=TRUE)) {
+    } else if (!.core_scalar_string(x[["base"]]) ||
+               !grepl("^http://hl7.org/fhir/StructureDefinition/[A-Za-z][A-Za-z0-9]*\\z",x[["base"]],perl=TRUE)) {
       .core_stop("fhircore_invalid_legacy_datatype_metadata")
     }
   } else {
     if (!(version %in% c("3.0.2","4.0.1","4.3.0","5.0.0","6.0.0-snapshot1")) ||
-        !isTRUE(x$kind %in% c("complex-type","primitive-type"))) return(NULL)
-    if (!identical(x$derivation,"specialization") &&
-        !(is.null(x$derivation) && identical(x$abstract,TRUE) &&
-          isTRUE(x$id %in% c("Base","Element")))) return(NULL)
-    type <- x$type
-    kind <- x$kind
+        !isTRUE(x[["kind"]] %in% c("complex-type","primitive-type"))) return(NULL)
+    if (!identical(x[["derivation"]],"specialization") &&
+        !(is.null(x[["derivation"]]) && identical(x[["abstract"]],TRUE) &&
+          isTRUE(x[["id"]] %in% c("Base","Element")))) return(NULL)
+    type <- x[["type"]]
+    kind <- x[["kind"]]
     classification <- "declared_base_definition_kind"
   }
-  if (!.core_datatype_name(type) || !identical(x$id,type) ||
-      !identical(x$url,paste0("http://hl7.org/fhir/StructureDefinition/",type)) ||
-      !identical(x$fhirVersion,version) ||
-      !(.core_publisher(x$publisher) || identical(x$publisher,"HL7 FHIR Standard")) ||
-      !is.logical(x$abstract) || length(x$abstract)!=1L || is.na(x$abstract) ||
-      !is.list(x$snapshot$element) || length(x$snapshot$element)<1L ||
-      !identical(x$snapshot$element[[1L]]$path,type)) {
+  if (!.core_datatype_name(type) || !identical(x[["id"]],type) ||
+      !identical(x[["url"]],paste0("http://hl7.org/fhir/StructureDefinition/",type)) ||
+      !identical(x[["fhirVersion"]],version) ||
+      !(.core_publisher(x[["publisher"]]) || identical(x[["publisher"]],"HL7 FHIR Standard")) ||
+      !is.logical(x[["abstract"]]) || length(x[["abstract"]])!=1L || is.na(x[["abstract"]]) ||
+      !is.list(x[["snapshot"]][["element"]]) || length(x[["snapshot"]][["element"]])<1L ||
+      !identical(x[["snapshot"]][["element"]][[1L]][["path"]],type)) {
     .core_stop("fhircore_invalid_base_datatype_metadata")
   }
-  data.frame(datatype=type,kind=kind,abstract=x$abstract,
-    category=if (x$abstract) "abstract_datatype" else if (kind=="primitive-type")
+  data.frame(datatype=type,kind=kind,abstract=x[["abstract"]],
+    category=if (x[["abstract"]]) "abstract_datatype" else if (kind=="primitive-type")
       "primitive_datatype" else "complex_datatype",
-    source_file=file,fingerprint=fingerprint,source_kind=x$kind,
+    source_file=file,fingerprint=fingerprint,source_kind=x[["kind"]],
     classification=classification,stringsAsFactors=FALSE)
 }
 
@@ -168,14 +168,14 @@ core_import_models <- function(directory, version, expected_manifest,
     .core_stop("fhircore_model_manifest_mismatch")
   }
   meta <- .core_model_json(data$bytes[["package.json"]])
-  author <- meta$author
-  if (is.list(author)) author <- author$name
-  if (!identical(meta$name, releases$package_id[[row]]) ||
-      !identical(meta$version, version) ||
-      !identical(unname(unlist(if (is.null(meta$fhirVersions))
-         meta$fhirVersion else meta$fhirVersions)), version) ||
-      !(.core_scalar_string(meta$canonical) &&
-        sub("/$", "", meta$canonical) %in% c("http://hl7.org/fhir","https://hl7.org/fhir")) ||
+  author <- meta[["author"]]
+  if (is.list(author)) author <- author[["name"]]
+  if (!identical(meta[["name"]], releases$package_id[[row]]) ||
+      !identical(meta[["version"]], version) ||
+      !identical(unname(unlist(if (is.null(meta[["fhirVersions"]]))
+         meta[["fhirVersion"]] else meta[["fhirVersions"]])), version) ||
+      !(.core_scalar_string(meta[["canonical"]]) &&
+        sub("/$", "", meta[["canonical"]]) %in% c("http://hl7.org/fhir","https://hl7.org/fhir")) ||
       !.core_publisher(author)) {
     .core_stop("fhircore_wrong_model_package_metadata")
   }
@@ -183,10 +183,10 @@ core_import_models <- function(directory, version, expected_manifest,
   datatype_rows <- list()
   models <- lapply(model_names, function(file) {
     x <- .core_model_json(data$bytes[[file]])
-    if (!identical(x$resourceType, "StructureDefinition")) {
+    if (!identical(x[["resourceType"]], "StructureDefinition")) {
       .core_stop("fhircore_wrong_model_resource_type")
     }
-    if (!identical(x$kind, "resource")) {
+    if (!identical(x[["kind"]], "resource")) {
       d <- .core_datatype_catalog_row(x,file,version,
         data$manifest$fingerprint[match(file,data$manifest$file)])
       if (!is.null(d)) datatype_rows[[file]] <<- d
@@ -195,28 +195,28 @@ core_import_models <- function(directory, version, expected_manifest,
     # DSTU2 uses base and constrainedType rather than type/derivation.
     legacy <- identical(version, "1.0.2")
     if (legacy) {
-      if (!is.null(x$constrainedType)) return(NULL)
-      type <- x$id
+      if (!is.null(x[["constrainedType"]])) return(NULL)
+      type <- x[["id"]]
     } else {
-      if (!identical(x$derivation, "specialization") &&
-          !(is.null(x$derivation) && identical(x$abstract, TRUE) &&
-            identical(x$id, "Resource"))) return(NULL)
-      type <- x$type
+      if (!identical(x[["derivation"]], "specialization") &&
+          !(is.null(x[["derivation"]]) && identical(x[["abstract"]], TRUE) &&
+            identical(x[["id"]], "Resource"))) return(NULL)
+      type <- x[["type"]]
     }
     if (!.core_resource_type(type) ||
-        !identical(x$id, type) ||
-        !identical(x$url, paste0("http://hl7.org/fhir/StructureDefinition/", type))) {
+        !identical(x[["id"]], type) ||
+        !identical(x[["url"]], paste0("http://hl7.org/fhir/StructureDefinition/", type))) {
       .core_stop("fhircore_invalid_base_model")
     }
-    if (!identical(x$fhirVersion, version) ||
-        !.core_publisher(x$publisher) ||
-        !is.logical(x$abstract) || length(x$abstract) != 1L || is.na(x$abstract) ||
-        !is.list(x$snapshot$element) || length(x$snapshot$element) < 1L ||
-        !identical(x$snapshot$element[[1L]]$path, type)) {
+    if (!identical(x[["fhirVersion"]], version) ||
+        !.core_publisher(x[["publisher"]]) ||
+        !is.logical(x[["abstract"]]) || length(x[["abstract"]]) != 1L || is.na(x[["abstract"]]) ||
+        !is.list(x[["snapshot"]][["element"]]) || length(x[["snapshot"]][["element"]]) < 1L ||
+        !identical(x[["snapshot"]][["element"]][[1L]][["path"]], type)) {
       .core_stop("fhircore_invalid_base_model_metadata")
     }
-    data.frame(resource_type = type, abstract = x$abstract,
-       category = if (x$abstract) "abstract" else if (
+    data.frame(resource_type = type, abstract = x[["abstract"]],
+       category = if (x[["abstract"]]) "abstract" else if (
          type %in% c("Bundle","Parameters","Binary")) "special_payload"
          else "row_resource",
        schema_available = TRUE,
@@ -247,7 +247,7 @@ core_import_models <- function(directory, version, expected_manifest,
     .core_stop("fhircore_duplicate_base_datatype")
   datatypes <- datatypes[order(datatypes$datatype,method="radix"),,drop=FALSE]
   rownames(datatypes) <- NULL
-  list(version = version, package_id = meta$name,
+  list(version = version, package_id = meta[["name"]],
        manifest_fingerprint = data$fingerprint, catalog = catalog, datatypes = datatypes,
        counts = c(concrete = nrow(concrete),
                   row_resource = sum(concrete$category == "row_resource"),

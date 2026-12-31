@@ -65,39 +65,39 @@ core_model_open <- function(directory, version, expected_manifest,
 }
 
 .core_element_row <- function(el) {
-  if (!is.list(el) || !.core_scalar_string(el$path) ||
-      !is.numeric(el$min) || length(el$min) != 1L || is.na(el$min) ||
-      !is.finite(el$min) || el$min < 0 || el$min %% 1 != 0 ||
-      el$min > .Machine$integer.max ||
-      !.core_scalar_string(el$max) ||
-      !grepl("^(\\*|0|[1-9][0-9]*)\\z", el$max, perl = TRUE) ||
-      (el$max != "*" && as.numeric(el$max) < el$min)) {
+  if (!is.list(el) || !.core_scalar_string(el[["path"]]) ||
+      !is.numeric(el[["min"]]) || length(el[["min"]]) != 1L || is.na(el[["min"]]) ||
+      !is.finite(el[["min"]]) || el[["min"]] < 0 || el[["min"]] %% 1 != 0 ||
+      el[["min"]] > .Machine$integer.max ||
+      !.core_scalar_string(el[["max"]]) ||
+      !grepl("^(\\*|0|[1-9][0-9]*)\\z", el[["max"]], perl = TRUE) ||
+      (el[["max"]] != "*" && as.numeric(el[["max"]]) < el[["min"]])) {
     .core_stop("fhircore_invalid_element_cardinality")
   }
-  type <- el$type
+  type <- el[["type"]]
   if (is.null(type)) type <- list()
   if (!is.list(type) || !all(vapply(type, is.list, logical(1)))) {
     .core_stop("fhircore_invalid_element_type")
   }
   # Some versions describe content/name references instead of type codes.
   # A type with no code is retained in type_details, not invented.
-  codes <- unname(vapply(type, function(t) .core_optional_string(t$code),
+  codes <- unname(vapply(type, function(t) .core_optional_string(t[["code"]]),
                          character(1)))
-  profiles <- unname(lapply(type, function(t) .core_optional_strings(t$profile)))
-  targets <- unname(lapply(type, function(t) .core_optional_strings(t$targetProfile)))
-  list(path = el$path, min = as.integer(el$min), max = el$max,
-       element_id = .core_optional_string(el$id),
-       slice_name = .core_optional_string(el$sliceName),
-       legacy_name = .core_optional_string(el$name),
-       choice = endsWith(el$path, "[x]"), type_codes = codes,
+  profiles <- unname(lapply(type, function(t) .core_optional_strings(t[["profile"]])))
+  targets <- unname(lapply(type, function(t) .core_optional_strings(t[["targetProfile"]])))
+  list(path = el[["path"]], min = as.integer(el[["min"]]), max = el[["max"]],
+       element_id = .core_optional_string(el[["id"]]),
+       slice_name = .core_optional_string(el[["sliceName"]]),
+       legacy_name = .core_optional_string(el[["name"]]),
+       choice = endsWith(el[["path"]], "[x]"), type_codes = codes,
        type_profiles = profiles, target_profiles = targets,
        type_details = type,
-       content_reference = .core_optional_string(el$contentReference),
-       legacy_name_reference = .core_optional_string(el$nameReference))
+       content_reference = .core_optional_string(el[["contentReference"]]),
+       legacy_name_reference = .core_optional_string(el[["nameReference"]]))
 }
 
 .core_element_table <- function(def) {
-  rows <- lapply(def$snapshot$element, .core_element_row)
+  rows <- lapply(def[["snapshot"]][["element"]], .core_element_row)
   # Never deduplicate path: slices can share the same path.
   chr <- function(name) vapply(rows, function(x) x[[name]], character(1))
   out <- data.frame(path = chr("path"),
@@ -173,7 +173,7 @@ core_model_datatype_elements <- function(handle,datatype,allow_abstract=FALSE) {
     result$resource_type <- name
   }
   result <- c(result,list(abstract=entry$abstract,category=entry$category,
-    canonical=def$url,fingerprint=key,manifest_fingerprint=handle$manifest_fingerprint,
+    canonical=def[["url"]],fingerprint=key,manifest_fingerprint=handle$manifest_fingerprint,
     profile="base_definition_only",validation="not_performed",elements=.core_element_table(def)))
   if (handle$max_cached>0L) {
     assign(key,result,envir=cache)

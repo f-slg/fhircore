@@ -86,6 +86,44 @@ test_that("wire fingerprints distinguish decimal lexical precision", {
     c("contract", "fhir_version", "input_fingerprint", "mapping_fingerprint"))
 })
 
+test_that("declared types agree with relative and historical identities", {
+  for (literal in c("Patient/demo", "Patient/demo/_history/v2")) {
+    for (type in c("Patient", "http://hl7.org/fhir/StructureDefinition/Patient",
+                   "https://hl7.org/fhir/StructureDefinition/Patient")) {
+      expect_identical(core_reference(list(reference = literal, type = type)),
+                       core_reference(literal))
+    }
+    for (type in c("Device", "http://hl7.org/fhir/StructureDefinition/Device",
+                   "https://other.invalid/StructureDefinition/Patient")) {
+      expect_error(core_reference(list(reference = literal, type = type)),
+                   "fhircore_reference_type_mismatch")
+    }
+    for (type in list(NULL, NA_character_, "", 1, "Patient ", c("A", "B"))) {
+      expect_error(core_reference(list(reference = literal, type = type)),
+                   "fhircore_invalid_reference_type")
+    }
+  }
+  # A server URL can use any path. It cannot establish the target type.
+  absolute <- list(reference = "https://site.invalid/path/demo", type = "Patient")
+  expect_identical(core_reference(absolute)$kind, "absolute_http")
+  expect_null(core_reference(absolute)$id)
+  expect_identical(core_reference(c(target = "#"))$kind, "container")
+})
+
+test_that("HTTP reference authorities need a host and a usable port", {
+  for (bad in c("site.invalid:", "site.invalid:abc", "site.invalid:0",
+                "site.invalid:65536", "[::1", "[::1]:65536", "a:b:c",
+                "[abc]", "[:::]", ".", "..", "site..invalid")) {
+    expect_error(core_reference(paste0("https://", bad, "/Patient/a")),
+                 "invalid_absolute_reference")
+  }
+  for (host in c("site.invalid", "site.invalid:65535", "127.0.0.1:80",
+                 "[2001:db8::1]:443")) {
+    expect_identical(core_reference(paste0("https://", host, "/a@b"))$kind,
+                     "absolute_http")
+  }
+})
+
 test_that("loss reports use closed status and refuse free-form paths", {
   ok <- core_loss_report("Patient.name[0].family", "copied", "preserved")
   expect_true(core_assert_no_reported_loss(ok))
@@ -105,4 +143,61 @@ test_that("loss reports use closed status and refuse free-form paths", {
   expect_error(core_assert_no_reported_loss(
     data.frame(path = "Patient.id", code = "x", status = NA_character_)),
     "invalid_loss_report")
+})
+
+test_that("identity and reference lists need a name for every element", {
+  expect_error(core_identity(list(resourceType = "Patient", id = "a", 1)),
+               "invalid_resource_identity")
+  expect_error(core_reference(list(reference = "Patient/a", 1)),
+               "invalid_reference")
+})
+
+test_that("malformed OID and absolute references are refused", {
+  expect_error(core_reference("urn:oid:9.1"), "unsupported_reference")
+  expect_error(core_reference("urn:oid:2.016"), "unsupported_reference")
+  expect_error(core_reference("https://:443/Patient/a"), "unsupported_reference")
+  expect_error(core_reference("https://a.invalid\\b/Patient/a"),
+               "invalid_reference")
+  expect_identical(core_reference("https://[::1]:8080/Patient/a")$kind,
+                   "absolute_http")
+})
+
+test_that("invalid text gives the documented error without a warning", {
+  bad <- rawToChar(as.raw(c(0x50, 0xff)))
+  Encoding(bad) <- "UTF-8"
+  expect_no_warning({
+    expect_error(core_identity(list(resourceType = "Patient", id = bad)),
+                 "invalid_resource_identity")
+    expect_error(core_reference(bad), "invalid_reference")
+    expect_error(core_loss_report(bad, "x", "lost"), "invalid_loss_report")
+    expect_error(core_wire_fingerprint(bad), "supply_raw")
+  })
+})
+
+test_that("a fingerprint never depends on the locale", {
+  bytes <- as.raw(c(0xc3, 0xa9))
+  text <- rawToChar(bytes)
+  marked <- text
+  Encoding(marked) <- "UTF-8"
+  latin1 <- rawToChar(as.raw(0xe9))
+  Encoding(latin1) <- "latin1"
+  old <- Sys.getlocale("LC_CTYPE")
+  on.exit(Sys.setlocale("LC_CTYPE", old))
+  Sys.setlocale("LC_CTYPE", "C")
+  expect_identical(core_wire_fingerprint(marked), core_wire_fingerprint(bytes))
+  expect_identical(core_wire_fingerprint(latin1), core_wire_fingerprint(bytes))
+  # macOS and Windows may convert the bytes; they must never be altered.
+  result <- tryCatch(core_wire_fingerprint(text), error = conditionMessage)
+  expect_false(identical(result, core_wire_fingerprint("<c3><a9>")))
+  if (identical(Sys.info()[["sysname"]], "Linux")) {
+    expect_match(result, "supply_raw")
+  }
+})
+
+test_that("loss reports accept choice elements", {
+  path <- c("Observation.value[x]", "Observation.component[0].value[x]")
+  expect_identical(core_loss_report(path, c("a", "b"), c("lost", "lost"))$path,
+                   path)
+  expect_error(core_loss_report("Observation.value[y]", "a", "lost"),
+               "invalid_loss_report")
 })

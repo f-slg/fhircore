@@ -44,7 +44,8 @@ core_assert_no_reported_loss(report)
     a subset of the Reference structure.}
   \item{payload, mapping}{Original raw bytes or a single UTF-8-convertible
     character string. Raw bytes are recommended when wire identity matters.}
-  \item{path}{Character vector of schema-like element paths without values.}
+  \item{path}{Character vector of schema-like element paths without values,
+    such as \code{"Patient.name[0].family"} or \code{"Observation.value[x]"}.}
   \item{code}{Character vector of restricted machine-readable reason codes.}
   \item{status}{Character vector of \code{"preserved"}, \code{"normalized"},
     \code{"unmapped"}, or \code{"lost"}. No recycling is performed.}
@@ -55,13 +56,20 @@ The identity key is local to a source and resource type, and must not be used
 for globally matching patients. Resource type syntax is checked, but membership
 in a resource registry, cardinalities, clinical meaning, and profile
 conformance are not assessed. Reference classification does not resolve target
-resources or contact a server. Absolute references remain separate rather
-than being reduced to a local id. Identifier and display-only references are
-not resolved. Not every possible URI syntax is implemented.
+resources or contact a server. For relative references, including
+\code{Type/id/_history/version}, an explicit \code{Reference.type} must
+match the target type. The type may be a resource name or its HL7
+\code{http://hl7.org/fhir/StructureDefinition/} URL (also HTTPS).
+Absolute HTTP(S) references keep their own classification. No local type
+or id is inferred from their path. The lexical check accepts ordinary
+ASCII host names and bracketed IPv6 literals, without credentials, with
+an optional port from 1 to 65535. It does not fully validate URLs or
+resolve identifier and display-only references.
 
 Fingerprints hash exact raw bytes or text converted to UTF-8. They do not
 canonicalize JSON or round decimal literals. A list parsed from JSON does not
-retain the original wire bytes. Both identifiers and fingerprints may be
+retain the original wire bytes. Text that the current locale cannot convert
+to UTF-8 is refused; supply raw bytes instead. Both identifiers and fingerprints may be
 sensitive even though no payload is returned in the provenance record.
 Do not assume hashing creates anonymous data.
 
@@ -83,6 +91,7 @@ returns true or errors.
 core_versions()
 core_identity(list(resourceType = "Patient", id = "synthetic-01"))
 core_reference("Observation/demo/_history/2")
+core_reference(list(type = "Patient", reference = "Patient/demo"))
 core_wire_fingerprint('{"value":0.50}')
 core_provenance('{"value":0.50}', "mapping v1")
 report <- core_loss_report("Patient.id", "copied", "preserved")

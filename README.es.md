@@ -989,4 +989,4 @@ sujetos a sus propios términos.
 HL7® y FHIR® son marcas registradas de Health Level Seven International. Su
 mención no constituye respaldo, certificación ni afiliación. La autorización
 escrita para el nombre propuesto y la revisión de publicación del mantenedor
-siguen pendientes ([lista previa](https://github.com/f-slg/fhircore/blob/af19c2e66c9910ada47d05b273dc464cea5b518f/cran-comments.md)).
+siguen pendientes ([lista previa](https://github.com/f-slg/fhircore/blob/main/cran-comments.md)).

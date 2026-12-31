@@ -986,4 +986,4 @@ to their own applicable terms.
 HL7® and FHIR® are registered trademarks of Health Level Seven International; use
 does not constitute endorsement, certification or affiliation. Written permission
 for the proposed package naming and the remaining maintainer release checks are
-pending ([preflight checklist](https://github.com/f-slg/fhircore/blob/af19c2e66c9910ada47d05b273dc464cea5b518f/cran-comments.md)).
+pending ([preflight checklist](https://github.com/f-slg/fhircore/blob/main/cran-comments.md)).

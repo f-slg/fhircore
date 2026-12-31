@@ -1,6 +1,6 @@
 # Roadmap: evidence before capability claims
 
-Current baseline: 0.0.0.9000, small R4 primitives only. No clinical workflow or
+Current baseline: 0.1.0 in preparation: R4 primitives plus local model metadata. No clinical workflow or
 FHIR server conformance certification is implied.
 
 ## Gates

@@ -4,11 +4,10 @@
 
 > **Lee esto primero.** Esta página conserva íntegro el texto técnico que estuvo
 > en el README hasta el 31 de diciembre de 2026. Describe el **candidato 0.1.0**
-> (commit `af19c2e`), que está separado, y otras ramas experimentales. Las funciones
-> `core_model_*`, `core_scoped_*`, `core_standard_registry()`,
-> `core_transform_contract()`, `core_reference_type()`, `core_ig_*` y las demás que
-> no figuran en la [tabla de funciones del README](../README.es.md#referencia-de-funciones)
-> **no existen** en la versión 0.0.0.9000 de esta rama. Las ejecuciones de CI y los
+> (commit `af19c2e`), que está separado, y otras ramas experimentales. No incluye
+> los arreglos posteriores de la 0.1.0 actual, que están en [NEWS](../NEWS.md).
+> Las funciones que no figuran en el [README](../README.es.md#referencia-de-funciones),
+> como `core_ig_*`, solo existen en ramas experimentales. Las ejecuciones de CI y los
 > artefactos se registraron en las fechas indicadas; no se repitieron al mover
 > el texto.
 

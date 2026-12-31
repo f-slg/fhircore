@@ -4,11 +4,10 @@
 
 > **Read this first.** This page keeps, in full, the technical text that was in
 > the README until December 31, 2026. It describes the separate **0.1.0
-> candidate** (commit `af19c2e`) and other experimental branches. The functions
-> `core_model_*`, `core_scoped_*`, `core_standard_registry()`,
-> `core_transform_contract()`, `core_reference_type()`, `core_ig_*` and other
-> functions that are not in the [README function table](../README.md#function-reference)
-> **do not exist** in the 0.0.0.9000 version of this branch. CI runs and
+> candidate** (commit `af19c2e`) and other experimental branches. It does not
+> include the later fixes of the current 0.1.0, listed in [NEWS](../NEWS.md).
+> Functions that are not in the [README](../README.md#function-reference), such as
+> `core_ig_*`, exist only in experimental branches. CI runs and
 > artifacts were recorded on the dates shown; they were not run again when
 > the text was moved here.
 

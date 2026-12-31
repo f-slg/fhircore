@@ -18,7 +18,13 @@ and do not cover this source.
 ## Test environments
 
 - Local Linux, R release, `R CMD check --as-cran`: 1 NOTE (New submission).
-- Pending for this source: Windows, macOS, R-devel and R 4.1.
+- Local Linux, R-devel (2026-12-29 r91195), `R CMD check --as-cran --no-manual`
+  without network access: Status OK. The CRAN incoming checks were disabled.
+- GitHub Actions run 53011739370, R release on Ubuntu, Windows and macOS: OK.
+- Not covered: a separate check with R 4.1, and R-devel on Windows and macOS.
+
+R-devel changes daily: repeat the checks on the final source package just before
+submission.
 
 ## Outstanding gates
 

@@ -8,11 +8,9 @@
 [![R](https://img.shields.io/badge/R-%E2%89%A5%204.1-276DC3.svg)](DESCRIPTION)
 [![R-CMD-check](https://github.com/f-slg/fhircore/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/f-slg/fhircore/actions/workflows/R-CMD-check.yaml)
 
-> **Status: development version 0.0.0.9000. Not on CRAN.** Use it only with
+> **Status: 0.1.0 in preparation. Not on CRAN.** Use it only with
 > fictitious data. It is not a FHIR server, a certified validator, a patient
-> index or a converter. A separate 0.1.0 candidate has more functions: it is
-> described in the [technical evidence](docs/EVIDENCE.md) and it is **not** what
-> you install by following this README.
+> index or a converter.
 
 ## Contents
 
@@ -68,7 +66,7 @@ what it was and what changed.
 | Term | What it means here |
 |---|---|
 | **FHIR** | HL7 standard for exchanging health data. It is almost always written in JSON. |
-| **R4** | FHIR version 4.0.1. It is the only one the functions of this package accept. R4B, R5 and R6 appear in the list of versions for information only. |
+| **R4** | FHIR version 4.0.1. It is the only one accepted by the functions that read identities and references. The [model functions](#models-comparison-and-identity-by-origin) also know other editions. |
 | **Resource** | A FHIR record: a patient (`Patient`), a measurement (`Observation`), a visit (`Encounter`). |
 | **`resourceType` and `id`** | The type and the identifier of the record within one server. Together they form a key such as `Patient/demo-p1`. |
 | **Reference** | A link from one record to another. For example, the measurement points to `Patient/demo-p1`. |
@@ -84,13 +82,13 @@ what it was and what changed.
 | Requirement | Detail |
 |---|---|
 | R | 4.1.0 or later |
-| R packages | `digest`, which is installed automatically |
+| R packages | `digest` and `jsonlite`, which are installed automatically |
 | System | Linux, Windows or macOS. `fhircore` is written only in R and is not compiled. |
 | Network | Only to install. No function in the package connects to the internet. |
 
-On Linux, `digest` may be installed from source. In that case you need a compiler
+On Linux, they may be installed from source. In that case you need a compiler
 (on Debian and Ubuntu, the `r-base-dev` package). On Windows and macOS, CRAN
-usually offers `digest` already compiled.
+usually offers them already compiled.
 
 ### Install from GitHub
 
@@ -99,19 +97,15 @@ install.packages("remotes")
 remotes::install_github("f-slg/fhircore", upgrade = "never")
 ```
 
-Several commits share the number 0.0.0.9000. If you want to repeat your work
+Several commits share the number 0.1.0 until it is published. If you want to repeat your work
 later, write down the commit and use it when you install:
 
 ```r
 remotes::install_github("f-slg/fhircore", ref = "<sha-of-the-commit>", upgrade = "never")
 ```
 
-The walkthrough examples read JSON with `jsonlite`. It is not a dependency of
-`fhircore`; install it separately if you do not have it:
-
-```r
-install.packages("jsonlite")
-```
+The walkthrough examples read JSON with `jsonlite`, which is installed with
+`fhircore`.
 
 ### Check the installation
 
@@ -122,13 +116,13 @@ core_wire_fingerprint("abc")
 ```
 
 ```text
-[1] ‘0.0.0.9000’
+[1] ‘0.1.0’
 [1] "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
 ```
 
 The fingerprint of `"abc"` is a well-known SHA-256 test value. If you see
 `sha256:ba7816bf...`, everything works. For help, type `?core_reference`: the
-nine functions share a single page.
+basic functions share a single page. The model functions have their own.
 
 ## First steps
 
@@ -378,12 +372,13 @@ the file again and compare it with `input_fingerprint`.
 
 ## Function reference
 
-The package exports nine functions.
+The package exports 28 functions. The nine basic ones are in this table. The other
+19 are in [Models, comparison and identity by origin](#models-comparison-and-identity-by-origin).
 
 | Function | What it is for | What it returns |
 |---|---|---|
-| [`core_versions()`](#core_versions) | See the FHIR versions the package knows | `data.frame` with 4 rows |
-| [`core_capabilities()`](#core_capabilities) | See which operation is available in each version | `data.frame` with 32 rows |
+| [`core_versions()`](#core_versions) | See the FHIR versions the package knows | `data.frame` with 7 rows |
+| [`core_capabilities()`](#core_capabilities) | See which operation is available in each version | `data.frame` with 56 rows |
 | [`core_require_version()`](#core_require_version) | Stop the script if the version is not suitable | The version, without printing it |
 | [`core_identity()`](#core_identity) | Get the type, id and key of a resource | List |
 | [`core_reference()`](#core_reference) | Classify a reference | List |
@@ -402,39 +397,43 @@ core_versions()[, c("release", "version", "upstream_status", "implementation")]
 
 ```text
   release         version upstream_status             implementation
-1      R4           4.0.1       published         partial_primitives
-2     R4B           4.3.0       published                    planned
-3      R5           5.0.0       published                    planned
-4      R6 6.0.0-snapshot1        snapshot experimental_metadata_only
+1   DSTU1          0.0.82       published             legacy_planned
+2   DSTU2           1.0.2       published                    planned
+3    STU3           3.0.2       published                    planned
+4      R4           4.0.1       published         partial_primitives
+5     R4B           4.3.0       published                    planned
+6      R5           5.0.0       published                    planned
+7      R6 6.0.0-snapshot1        snapshot experimental_metadata_only
 ```
 
 | Column | Content |
 |---|---|
-| `release` | Short name: `R4`, `R4B`, `R5`, `R6` |
+| `release` | Short name, from `DSTU1` to `R6` |
 | `version` | Exact number. It is the value that `version` arguments accept |
 | `upstream_status` | State of the specification: `published` or `snapshot` |
 | `implementation` | What the package does with it. Only R4 has something done (`partial_primitives`) |
 | `specification` | Address of the specification |
+| The rest | What the package offers for models of that edition. It does not build resources or validate profiles in any |
 
 ### `core_capabilities()`
 
-It has no arguments. It crosses the four versions with eight operations. To see
+It has no arguments. It crosses the seven versions with eight operations. To see
 only what works:
 
 ```r
 capabilities <- core_capabilities()
-subset(capabilities, available)
+subset(capabilities, available, c(version, capability, available))
 unique(capabilities$capability[!capabilities$capability %in%
                                  capabilities$capability[capabilities$available]])
 ```
 
 ```text
    version       capability available
-1    4.0.1         identity      TRUE
-5    4.0.1        reference      TRUE
-9    4.0.1 wire_fingerprint      TRUE
-13   4.0.1       provenance      TRUE
-17   4.0.1      loss_report      TRUE
+4    4.0.1         identity      TRUE
+11   4.0.1        reference      TRUE
+18   4.0.1 wire_fingerprint      TRUE
+25   4.0.1       provenance      TRUE
+32   4.0.1      loss_report      TRUE
 [1] "profile_validation" "conversion"         "hl7v2_parser"
 ```
 
@@ -645,6 +644,121 @@ isTRUE(core_assert_no_reported_loss(core_loss_report()))
 [1] TRUE
 ```
 
+### Models, comparison and identity by origin
+
+These 19 functions were added in 0.1.0. They describe models and keys. None of
+them builds resources, validates a record or converts between versions.
+
+| Function | What it is for | What it needs |
+|---|---|---|
+| `core_model_releases()` | See the seven FHIR editions and their official package | Nothing |
+| `core_observed_model_catalog(version)` | List the resource types of an edition | Nothing: the list comes with the package |
+| `core_dstu1_catalog()` | List the types of the historical DSTU1 edition | Nothing |
+| `core_model_capabilities()` | See which model operation is available in each edition | Nothing |
+| `core_model_manifest(directory)` | Compute the fingerprint of a folder of official models | The official package, already unpacked |
+| `core_import_models(directory, version, expected_manifest)` | Check the folder and list its resources and data types | The folder and its fingerprint |
+| `core_assert_model_inventory(catalog, expected_types)` | Stop if the types are not the expected ones | The result of `core_import_models()` |
+| `core_model_open(directory, version, expected_manifest)` | Open a folder to query it | The folder and its fingerprint |
+| `core_model_elements(handle, resource_type)` | See the fields of a resource | An open model |
+| `core_model_datatypes(handle)` | List the data types | An open model |
+| `core_model_datatype_elements(handle, datatype)` | See the fields of a data type | An open model |
+| `core_model_cache_info(handle)` | See how many definitions are kept in memory | An open model |
+| `core_model_diff(left_handle, right_handle, resource_type)` | Compare a resource between two editions | Two open models |
+| `core_scoped_identity_ledger(resources, source_scope)` | Give keys that include the origin and point out repeated ones | Resources and an origin for each one |
+| `core_scoped_reference(reference, source_scope)` | The same for a reference (R4 only) | A reference and its origin |
+| `core_identity_index(resources, scope)` | Find repeated keys within each origin (R4 only) | Resources and an origin for each one |
+| `core_reference_type(reference, expected_type)` | Check that a relative reference points to the expected type | A reference |
+| `core_standard_registry()` | See the HL7 formats that the package knows by name | Nothing |
+| `core_transform_contract(...)` | Record source, target and fingerprint of some rules | Names from the registry. It does not run anything |
+
+#### Which types exist
+
+`core_identity()` accepts any well-formed name. To know whether the type exists,
+check it against the catalogue:
+
+```r
+types <- core_observed_model_catalog("4.0.1")
+table(types$category)
+c("Patient", "Banana") %in% types$resource_type
+```
+
+```text
+
+       abstract    row_resource special_payload
+              2             143               3
+[1]  TRUE FALSE
+```
+
+#### Reading an official model
+
+The package does not include or download the HL7 definitions. Download the official
+package of your edition from the address in `core_model_releases()$registry` and
+unpack it. If you already use the HL7 tools, it is usually in `~/.fhir/packages`.
+
+The first time, compute the fingerprint and **write it down**. Next times, pass the
+one you wrote down: if a file changed, the function stops.
+
+```r
+folder <- "~/.fhir/packages/hl7.fhir.r4.core#4.0.1/package"
+manifest <- core_model_manifest(path.expand(folder))
+model <- core_model_open(path.expand(folder), "4.0.1", manifest$fingerprint)
+
+patient <- core_model_elements(model, "Patient")$elements
+nrow(patient)
+patient[patient$path %in% c("Patient.birthDate", "Patient.deceased[x]"),
+        c("path", "min", "max", "choice")]
+patient$type_codes[[which(patient$path == "Patient.deceased[x]")]]
+```
+
+```text
+[1] 45
+                  path min max choice
+15   Patient.birthDate   0   1  FALSE
+16 Patient.deceased[x]   0   1   TRUE
+[1] "boolean"  "dateTime"
+```
+
+With two editions open you can see how much a resource changed:
+
+```r
+folder5 <- path.expand("~/.fhir/packages/hl7.fhir.r5.core#5.0.0/package")
+model5 <- core_model_open(folder5, "5.0.0", core_model_manifest(folder5)$fingerprint)
+core_model_diff(model, model5, "Encounter")$counts
+```
+
+```text
+
+unchanged   changed     added   removed ambiguous
+       36         6        27        31         0
+```
+
+`changes` has one row per field. A removed field is not the same as a renamed one:
+the function does not guess equivalences. `ambiguous` means it could not pair the
+fields and you must look at them.
+
+#### Data from several places
+
+Two hospitals can use the same id for different people. The ledger adds the origin
+to the key and warns you when the short key appears in more than one:
+
+```r
+p <- list(resourceType = "Patient", id = "1")
+ledger <- core_scoped_identity_ledger(list(p, p), c("hospital-a", "hospital-b"))
+ledger[, c("source_scope", "local_key", "logical_key")]
+ledger$cross_source_local_ambiguity
+```
+
+```text
+  source_scope local_key                logical_key
+1   hospital-a Patient/1 hospital-a|4.0.1|Patient/1
+2   hospital-b Patient/1 hospital-b|4.0.1|Patient/1
+[1] TRUE TRUE
+```
+
+Use a neutral label as origin, never a patient's name or number.
+`patient_equivalence_established` is always `FALSE`: the package does not decide
+whether two records are the same person.
+
 ## How it fits with the other packages
 
 The workflow, with what `fhircore` does and what you do:
@@ -741,7 +855,6 @@ include your data.
 | `fhircore_supply_raw_for_binary_payload` | The text is marked as `bytes` in R | Pass the bytes (`raw`) |
 | `fhircore_invalid_loss_report` | Vectors of different length, a status that does not exist, a code with capitals or spaces, or columns in another order | Compare with the rules of [`core_loss_report()`](#core_loss_report) |
 | `fhircore_non_preserved_fields_reported` | The report has fields that are not `preserved` | Look at `report[report$status != "preserved", ]` and decide |
-| `could not find function "core_model_open"` | That function belongs to the 0.1.0 candidate, not to this version | See the [technical evidence](docs/EVIDENCE.md) |
 
 To go on with the other rows when one fails, capture the code:
 
@@ -765,13 +878,14 @@ vapply(c("Patient/demo-p1", "123", "Patient/demo p1"), check, character(1),
 No. It checks the form of a few items: type, id and references. To validate, use
 the official HL7 validator or another one configured for your environment.
 
-**Why does it not support R5?**
-Because these functions have only been written and tested for R4. The package
+**Why does `core_reference()` not support R5?**
+Because the identity and reference functions have only been written and tested for
+R4. You can read and compare the R5 models. The package
 prefers to stop rather than give you an untested result.
 
 **Can I use `local_key` to join data from two hospitals?**
-Not directly. `Patient/1` may exist in both and be different people. Always keep
-the origin in another column.
+Not directly. `Patient/1` may exist in both and be different people. Use
+`core_scoped_identity_ledger()`, which adds the origin to the key.
 
 **Does the fingerprint protect the patient's identity?**
 No. Anyone who has the same file, or can guess its content, gets the same
@@ -798,8 +912,8 @@ No. It is an R package independent of OpenSRP FHIR Core.
 - **It does not anonymize.** Ids, keys and fingerprints may help to recognize
   someone. Protect provenance records as you would protect the data.
 - **It does nothing on the network** and writes no files.
-- **It checks form, not meaning.** It does not check that the resource type
-  exists, nor required fields, codes or profiles.
+- **It checks form, not meaning.** `core_identity()` does not check that the
+  resource type exists. No function checks required fields, codes or profiles.
 - **It does not resolve references.** A `relative` reference may point to a record
   that does not exist.
 - **The check of addresses is partial.** It looks at the server name and the port.
@@ -816,14 +930,14 @@ security problem, read [SECURITY.md](SECURITY.md).
 
 | Version | Where it is | Situation |
 |---|---|---|
-| **0.0.0.9000** | The code that comes with this README | Development. Nine functions, R4 only |
-| 0.1.0 (candidate) | Commit [`af19c2e`](https://github.com/f-slg/fhircore/tree/af19c2e66c9910ada47d05b273dc464cea5b518f) | Proposed and tested separately. Not published |
+| **0.1.0** | The code that comes with this README | In preparation. 28 functions |
+| 0.0.0.9000 | Earlier commits | Development. Nine functions, R4 only |
 
-No version has been submitted to CRAN. The candidate adds reading of local models,
-comparison of versions and identity ledgers by origin. Its instructions, figures,
-CI runs, fingerprints and limits are complete in
-[docs/EVIDENCE.md](docs/EVIDENCE.md). Those tests were run on specific commits
-and prove nothing about other versions.
+No version has been submitted to CRAN. The 0.1.0 joins the
+[`af19c2e`](https://github.com/f-slg/fhircore/tree/af19c2e66c9910ada47d05b273dc464cea5b518f)
+candidate with later fixes. The figures and CI runs in
+[docs/EVIDENCE.md](docs/EVIDENCE.md) belong to that candidate, without the fixes,
+and prove nothing about other commits.
 
 The changes in this version are in [NEWS.md](NEWS.md) and the plans in
 [ROADMAP.md](ROADMAP.md).
@@ -834,15 +948,18 @@ With the repository cloned, from the folder that contains it:
 
 ```sh
 R CMD build fhircore
-R CMD check --no-manual fhircore_0.0.0.9000.tar.gz
+R CMD check --no-manual fhircore_0.1.0.tar.gz
 ```
 
-You need `digest` and `testthat` (3.0.0 or later). The repository's GitHub Actions
+You need `digest`, `jsonlite` and `testthat` (3.0.0 or later). The repository's GitHub Actions
 workflow is configured to run the same check on Linux, Windows and macOS.
 
 | Folder | Content |
 |---|---|
-| `R/core.R` | All the code |
+| `R/core.R` | The nine basic functions |
+| `R/model*.R` | Reading and comparison of models |
+| `R/contract.R`, `R/scoped-identity.R` | Registry of formats and identity by origin |
+| `tools/` | Checks with the official packages. Not installed |
 | `tests/testthat/` | Tests with made-up data |
 | `inst/examples/synthetic.R` | A short example that is installed with the package |
 | `docs/` | Architecture and technical evidence |
@@ -853,10 +970,10 @@ version, a fictitious input and what you expected. Add tests to every change.
 ## How to cite
 
 Use the data in [CITATION.cff](CITATION.cff) and give the exact commit, because the
-number 0.0.0.9000 does not identify a single version:
+number 0.1.0 does not yet identify a single version:
 
 > Salas Guerrero, R. F. *fhircore: Shared Version and Identity Primitives for FHIR
-> Workflows*. R package, version 0.0.0.9000, commit "sha".
+> Workflows*. R package, version 0.1.0, commit "sha".
 > <https://github.com/f-slg/fhircore>
 
 ## License and trademarks

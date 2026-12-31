@@ -31,6 +31,8 @@ jobs:
           needs: check
           cache-version: 1
       - name: Check source package
+        env:
+          FHIRCORE_STRESS_N: ${{ matrix.os == 'ubuntu-latest' && '10000' || '1000' }}
         shell: Rscript {0}
         run: rcmdcheck::rcmdcheck(args = "--no-manual", error_on = "warning")
       - name: Run installed synthetic example

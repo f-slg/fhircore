@@ -97,11 +97,36 @@ core_identity <- function(resource, version = "4.0.1") {
   list(kind = kind, resource_type = type, id = id, version_id = version_id)
 }
 
+# Check the authority only. A host and optional numeric port do not establish
+# that this URL is a FHIR endpoint, or that it belongs to the local server.
+.core_http_authority <- function(reference) {
+  host <- "[a-z0-9_][a-z0-9_-]*(?:[.][a-z0-9_][a-z0-9_-]*)*[.]?"
+  ipv6 <- "\\[(?![0-9a-f:.]*:::)[0-9a-f]*:[0-9a-f]*:[0-9a-f:.]*\\]"
+  pattern <- paste0("^https?://(?:", host, "|", ipv6, ")",
+                    "(?::([0-9]{1,5}))?(?:[/?#]|$)")
+  match <- regexec(pattern, reference, perl = TRUE, ignore.case = TRUE)
+  parts <- regmatches(reference, match)[[1L]]
+  if (!length(parts)) return(FALSE)
+  if (!nzchar(parts[[2L]])) return(TRUE)
+  port <- as.integer(parts[[2L]])
+  port >= 1L && port <= 65535L
+}
+
 core_reference <- function(reference, version = "4.0.1") {
   core_require_version(version, "reference")
+  declared <- NULL
   if (is.list(reference)) {
     if (!.core_named(reference)) {
       .core_stop("fhircore_invalid_reference")
+    }
+    if ("type" %in% names(reference)) {
+      declared <- reference[["type"]]
+      if (!.core_scalar_string(declared) ||
+          grepl("[[:space:][:cntrl:]\\\\]", declared)) {
+        .core_stop("fhircore_invalid_reference_type")
+      }
+      declared <- sub("^https?://hl7[.]org/fhir/StructureDefinition/", "",
+                      declared)
     }
     if (!("reference" %in% names(reference))) {
       ident <- reference[["identifier"]]
@@ -119,7 +144,7 @@ core_reference <- function(reference, version = "4.0.1") {
       grepl("[[:space:][:cntrl:]\\\\]", reference)) {
     .core_stop("fhircore_invalid_reference")
   }
-  if (identical(reference, "#")) {
+  if (reference == "#") {
     return(.core_reference_result("container"))
   }
   if (startsWith(reference, "#")) {
@@ -138,9 +163,7 @@ core_reference <- function(reference, version = "4.0.1") {
   if (grepl("^https?://[^/?#:]", reference,
             ignore.case = TRUE)) {
     # Keep absolute references distinct. The base and server cannot be inferred.
-    authority <- sub("^https?://([^/?#]+).*$", "\\1", reference,
-                     ignore.case = TRUE)
-    if (grepl("@", authority, fixed = TRUE)) {
+    if (!.core_http_authority(reference)) {
       .core_stop("fhircore_invalid_absolute_reference")
     }
     return(.core_reference_result("absolute_http"))
@@ -149,15 +172,18 @@ core_reference <- function(reference, version = "4.0.1") {
     .core_stop("fhircore_invalid_reference")
   }
   parts <- strsplit(reference, "/", fixed = TRUE)[[1L]]
-  if (length(parts) == 2L && .core_resource_type(parts[[1L]]) &&
-      .core_id(parts[[2L]])) {
+  versioned <- length(parts) == 4L && identical(parts[[3L]], "_history") &&
+    .core_id(parts[[4L]])
+  if ((length(parts) == 2L || versioned) &&
+      .core_resource_type(parts[[1L]]) && .core_id(parts[[2L]])) {
+    if (!is.null(declared) && declared != parts[[1L]]) {
+      .core_stop("fhircore_reference_type_mismatch")
+    }
+    if (versioned) {
+      return(.core_reference_result("relative_versioned", parts[[1L]],
+                                    parts[[2L]], parts[[4L]]))
+    }
     return(.core_reference_result("relative", parts[[1L]], parts[[2L]]))
-  }
-  if (length(parts) == 4L && .core_resource_type(parts[[1L]]) &&
-      .core_id(parts[[2L]]) && identical(parts[[3L]], "_history") &&
-      .core_id(parts[[4L]])) {
-    return(.core_reference_result("relative_versioned", parts[[1L]],
-                                  parts[[2L]], parts[[4L]]))
   }
   .core_stop("fhircore_unsupported_reference_syntax")
 }
